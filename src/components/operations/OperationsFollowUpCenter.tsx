@@ -1226,7 +1226,7 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
     return (
       <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-2xl overflow-hidden shadow-2xl">
         <div
-          className="max-h-[660px] overflow-y-auto p-2 space-y-2"
+          className="max-h-[62vh] overflow-y-auto p-2 space-y-2"
           data-action-plan-mobile="true"
           data-action-plan-card-list="true"
         >
@@ -1258,7 +1258,7 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
   return (
     <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-2xl overflow-hidden shadow-2xl">
       <div
-        className="overflow-x-auto max-h-[660px] overflow-y-auto relative border border-[var(--theme-border)] rounded-lg shadow-inner"
+        className="overflow-x-auto max-h-[62vh] overflow-y-auto relative border border-[var(--theme-border)] rounded-lg shadow-inner"
         data-action-plan-sticky-stage="inbound"
         data-action-plan-mobile={isPhoneLayout ? 'true' : undefined}
         ref={tableContainerRef}

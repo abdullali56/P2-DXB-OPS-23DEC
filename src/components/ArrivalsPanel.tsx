@@ -806,7 +806,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       <div className={isAoccOverview ? 'flex flex-col flex-1 min-h-0 min-w-0' : 'flex flex-col lg:flex-row flex-1 min-h-0 min-w-0'}>
         <div className="flex-1 min-w-0 flex flex-col min-h-0">
       {/* DESKTOP / TABLET: High-Density Operations Table (Hidden on small mobile) */}
-      <div className={`hidden sm:block overflow-x-auto flex-1 scrollbar-thin ${isAoccOverview ? 'max-h-[62vh] overflow-y-auto' : ''}`}>
+      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
         <table
           data-design-id="arrivals-flight-table"
           data-design-name="Flight Table"
@@ -1177,7 +1177,7 @@ const ArrivalsPanelComponent: React.FC<ArrivalsPanelProps> = ({
       </div>
 
       {/* MOBILE: Touch-Optimized Mobile Cards View (Visible on small screens) */}
-      <div className={`block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 ${isAoccOverview ? 'max-h-[55vh]' : ''}`}>
+      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
         {visibleFlights.map((flight, idx) => {
           const actual = getActualArrivalTime(flight);
           const sched = getScheduledArrivalTime(flight);

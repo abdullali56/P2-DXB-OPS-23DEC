@@ -1150,7 +1150,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
       </div>
 
       {/* DESKTOP / TABLET: High-Density Operations Table (Hidden on small mobile) */}
-      <div className={`hidden sm:block overflow-x-auto flex-1 scrollbar-thin ${isAoccOverview ? 'max-h-[62vh] overflow-y-auto' : ''}`}>
+      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
         <table
           data-design-id="departures-flight-table"
           data-design-name="Departures Feed"
@@ -1680,7 +1680,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
       </div>
 
       {/* MOBILE: Touch-Optimized Mobile Cards View (Visible on small screens) */}
-      <div className={`block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 ${isAoccOverview ? 'max-h-[55vh]' : ''}`}>
+      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
         {visibleFlights.map((flight, idx) => {
           const actual = getActualDepartureTime(flight);
           const sched = getScheduledDepartureTime(flight);

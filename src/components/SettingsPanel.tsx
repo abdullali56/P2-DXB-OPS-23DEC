@@ -1531,7 +1531,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
 
           {/* Table of mappings */}
           <div className="border border-[var(--theme-border)] rounded-lg overflow-hidden flex-1 bg-[var(--theme-bg)]">
-            <div className="overflow-x-auto max-h-[500px]">
+            <div className="overflow-x-auto max-h-[62vh]">
               <table className="w-full text-left text-xs font-mono">
                 <thead className="bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-b border-[var(--theme-border)] sticky top-0 z-10 uppercase tracking-wider text-[11px]">
                   <tr>

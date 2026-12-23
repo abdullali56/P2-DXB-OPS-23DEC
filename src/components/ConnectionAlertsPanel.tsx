@@ -255,7 +255,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
       </div>
 
       {/* DESKTOP / TABLET Table View */}
-      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin">
+      <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
         <table
           data-design-id="connection-alerts-table"
           data-design-name="Connection Alerts Table"
@@ -337,7 +337,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
       </div>
 
       {/* MOBILE Card View */}
-      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1">
+      <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
         {visibleAlerts.map((alert) => {
           const { stand, gate, isRemote } = resolveAlertLocation(alert);
 

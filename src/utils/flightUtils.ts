@@ -3018,13 +3018,27 @@ export function selectMasterDepartureRecord(
   const candMatchesRaw = Array.isArray(candidates)
     ? candidates.filter((f) => isDep(f) && isExactCanonicalFlightMatch(f, parsed))
     : [];
-  const candMatches = preferOperationalDate(candMatchesRaw);
+
+  // Prefer records that fall inside the current live operational shift window
+  // (auto-detected from current DXB timing) so a past-shift departed record does
+  // not win over an upcoming record in the active shift. Falls back to all records
+  // when no record can be placed in the active shift.
+  const activeShiftWindow = getShiftWindow('CURRENT', nowMs);
+  const isInActiveShift = (f: DxbRawFlight): boolean => {
+    const schedMs = parseFlightScheduledDxb(f, { year: getAuthoritativeDxbNow(nowMs).year, month: getAuthoritativeDxbNow(nowMs).month });
+    if (schedMs === null) return true;
+    return schedMs >= activeShiftWindow.startMs && schedMs < activeShiftWindow.endMs;
+  };
+  const shiftFilteredRaw = candMatchesRaw.filter(isInActiveShift);
+  const candMatches = preferOperationalDate(shiftFilteredRaw.length > 0 ? shiftFilteredRaw : candMatchesRaw);
 
   // 1. Check flights currently displayed in Departures Live Feed FIRST
   if (Array.isArray(displayedDepartures) && displayedDepartures.length > 0) {
-    const displayedMatches = preferOperationalDate(displayedDepartures.filter(
+    const displayedMatchesRaw = displayedDepartures.filter(
       (f) => isDep(f) && isExactCanonicalFlightMatch(f, parsed)
-    ));
+    );
+    const displayedShiftFiltered = displayedMatchesRaw.filter(isInActiveShift);
+    const displayedMatches = preferOperationalDate(displayedShiftFiltered.length > 0 ? displayedShiftFiltered : displayedMatchesRaw);
 
     // Ensure displayed match belongs to current candidate pool if explicit candidates were passed.
     // Resolve to the freshest candidate object so a stale displayed snapshot never overrides live data.
@@ -3048,7 +3062,8 @@ export function selectMasterDepartureRecord(
       if (visibleMaster.length > 0) {
         return visibleMaster[0];
       }
-      return verifiedDisplayedMatches[0];
+      // Do not return a stale (completed/departed) displayed record; fall through
+      // to the candidate tiers so an upcoming record in the active shift wins.
     }
   }
 
