@@ -5,7 +5,7 @@ import { useStandGateStore } from '../utils/standGateStore';
 import { cleanGateOrStand, formatFlightNumber, getFlightAfterShiftStatus } from '../utils/flightUtils';
 import { normalizeFlightNumber } from '../services/eccOperationsService';
 import { EmptyOrUnavailable } from './EmptyOrUnavailable';
-import { AlertTriangle, ChevronDown, CheckCircle, PlaneTakeoff, PlaneLanding, MapPin } from 'lucide-react';
+import { AlertTriangle, ChevronDown, CheckCircle, PlaneTakeoff, PlaneLanding, MapPin, Search, X, Info } from 'lucide-react';
 import { MobileFontScaleControl } from './MobileFontScaleControl';
 import { useMobileFontScale } from '../utils/useMobileFontScale';
 import { useDXBTheme } from '../utils/themeSystem';
@@ -76,14 +76,26 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
       return false;
     }
     if (searchQuery.trim()) {
-      const q = searchQuery.trim().toLowerCase();
-      const haystack = `${a.flightNumber} ${a.airline} ${a.alertType} ${a.detail} ${a.gateNumber || ''} ${a.parkingStand || ''}`.toLowerCase();
+      const q = searchQuery.trim().toLowerCase().replace(/\s+/g, '');
+      const haystack = `${a.flightNumber} ${a.airline} ${a.alertType} ${a.detail} ${a.gateNumber || ''} ${a.parkingStand || ''}`
+        .toLowerCase()
+        .replace(/\s+/g, '');
       if (!haystack.includes(q)) return false;
     }
     return true;
   });
 
   const visibleAlerts = filteredAlerts.slice(0, displayCount);
+
+  const hasActiveFilters =
+    directionFilter !== 'ALL' || filterSeverity !== 'all' || searchQuery.trim().length > 0;
+
+  const clearFilters = () => {
+    setDirectionFilter('ALL');
+    setFilterSeverity('all');
+    setSearchQuery('');
+    setDisplayCount(50);
+  };
 
   const getAlertBadge = (alert: ConnectionAlertRecord) => {
     switch (alert.severity) {
@@ -185,6 +197,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg border w-full sm:w-auto self-start sm:self-auto bg-[var(--theme-toolbar)] border-[var(--theme-border)]">
             <button
               onClick={() => setDirectionFilter('ALL')}
+              aria-pressed={directionFilter === 'ALL'}
               className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors ${
                 directionFilter === 'ALL'
                   ? 'bg-amber-500 text-[var(--theme-on-warning)] font-bold shadow-sm'
@@ -195,6 +208,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             </button>
             <button
               onClick={() => setDirectionFilter('Departure')}
+              aria-pressed={directionFilter === 'Departure'}
               className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 directionFilter === 'Departure'
                   ? 'bg-blue-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
@@ -206,6 +220,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             </button>
             <button
               onClick={() => setDirectionFilter('Arrival')}
+              aria-pressed={directionFilter === 'Arrival'}
               className={`px-2 sm:px-2.5 py-1 text-xs font-semibold rounded transition-colors flex items-center gap-1.5 ${
                 directionFilter === 'Arrival'
                   ? 'bg-emerald-600 text-[var(--theme-on-accent)] font-bold shadow-sm'
@@ -221,14 +236,20 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
         {/* Search & Severity filter & Count summary */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
           <div className="relative flex-1 min-w-0">
-            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search flight, airline, gate, stand..." aria-label="Search connection alerts" className="w-full px-3 py-1.5 pl-8 text-xs rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:ring-1 focus:ring-amber-500" />
-            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)] pointer-events-none" aria-hidden="true">⌕</span>
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--theme-text-secondary)] pointer-events-none" aria-hidden="true" />
+            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search flight, airline, gate, stand..." aria-label="Search connection alerts" className="w-full px-3 py-1.5 pl-8 pr-8 text-xs rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:ring-1 focus:ring-amber-500" />
+            {searchQuery.trim() && (
+              <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors">
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
           <div className="flex items-center justify-between gap-2 shrink-0">
             <div className="flex items-center gap-1">
             <span className="text-[10px] uppercase font-mono mr-1 text-[var(--theme-text-secondary)]">Severity:</span>
             <button
               onClick={() => setFilterSeverity('all')}
+              aria-pressed={filterSeverity === 'all'}
               className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors ${
                 filterSeverity === 'all'
                   ? 'bg-[var(--theme-selected)] text-[var(--theme-text)] font-bold'
@@ -239,6 +260,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             </button>
             <button
               onClick={() => setFilterSeverity('critical')}
+              aria-pressed={filterSeverity === 'critical'}
               className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors ${
                 filterSeverity === 'critical'
                   ? 'bg-rose-500/20 text-rose-500 border border-rose-500/40 font-bold'
@@ -249,6 +271,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             </button>
             <button
               onClick={() => setFilterSeverity('warning')}
+              aria-pressed={filterSeverity === 'warning'}
               className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors ${
                 filterSeverity === 'warning'
                   ? 'bg-amber-500/20 text-amber-500 border border-amber-500/40 font-bold'
@@ -257,9 +280,25 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             >
               Warning
             </button>
+            <button
+              onClick={() => setFilterSeverity('info')}
+              aria-pressed={filterSeverity === 'info'}
+              className={`px-2 py-0.5 text-xs font-semibold rounded transition-colors ${
+                filterSeverity === 'info'
+                  ? 'bg-blue-500/20 text-blue-500 border border-blue-500/40 font-bold'
+                  : 'text-[var(--theme-text-secondary)] hover:text-blue-500'
+              }`}
+            >
+              Info
+            </button>
           </div>
 
-          <span className="text-xs font-mono text-[var(--theme-text-secondary)]">
+          {hasActiveFilters && (
+            <button type="button" onClick={clearFilters} className="px-2 py-0.5 text-xs font-semibold rounded transition-colors text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)]">
+              Reset filters
+            </button>
+          )}
+          <span className="text-xs font-mono text-[var(--theme-text-secondary)]" aria-live="polite">
             Showing {visibleAlerts.length} of {filteredAlerts.length}
           </span>
         </div>
@@ -268,12 +307,23 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
 
       {/* DESKTOP / TABLET Table View */}
       <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
+        {filteredAlerts.length === 0 ? (
+          <div className="p-8 text-center text-sm text-[var(--theme-text-secondary)]">
+            No alerts match your current filters.{' '}
+            {hasActiveFilters && (
+              <button type="button" onClick={clearFilters} className="underline text-amber-500 hover:text-amber-400">
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
         <table
           data-design-id="connection-alerts-table"
           data-design-name="Connection Alerts Table"
           data-design-type="Table"
           data-design-path="DXB OPS → Connections Module → Connection Widget → Connection Alerts Table"
           className="w-full text-left border-collapse min-w-[620px]"
+          aria-label="Connection alerts"
         >
           <thead className="sticky top-0 z-10">
             <tr className="border-b text-[11px] uppercase tracking-wider font-semibold font-mono border-[var(--theme-border)] bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)]">
@@ -353,17 +403,34 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
             })}
           </tbody>
         </table>
+        )}
       </div>
 
       {/* MOBILE Card View */}
       <div className="block sm:hidden p-2.5 space-y-2.5 overflow-y-auto flex-1 max-h-[55vh]">
-        {visibleAlerts.map((alert) => {
+        {filteredAlerts.length === 0 ? (
+          <div className="p-6 text-center text-sm text-[var(--theme-text-secondary)]">
+            No alerts match your current filters.
+            {hasActiveFilters && (
+              <button type="button" onClick={clearFilters} className="block mx-auto mt-2 underline text-amber-500 hover:text-amber-400">
+                Clear filters
+              </button>
+            )}
+          </div>
+        ) : (
+        visibleAlerts.map((alert) => {
           const { stand, gate, isRemote } = resolveAlertLocation(alert);
+          const severityBorder =
+            alert.severity === 'critical'
+              ? 'border-l-4 border-l-rose-500'
+              : alert.severity === 'warning'
+              ? 'border-l-4 border-l-amber-500'
+              : 'border-l-4 border-l-blue-500';
 
           return (
             <div
               key={alert.id}
-              className={`flight-card-container flight-card-item flight-feed-interactive rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] shadow-lg transition-all duration-200 ease-in-out hover:scale-105 ${
+              className={`flight-card-container flight-card-item flight-feed-interactive rounded-xl border border-[var(--theme-border)] bg-[var(--theme-card)] shadow-lg transition-all duration-200 ease-in-out hover:scale-105 ${severityBorder} ${
                 fontScale === 'sm'
                   ? 'p-2.5 space-y-1.5'
                   : fontScale === 'lg'
@@ -423,9 +490,20 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
                 </div>
                 <div className="shrink-0">{alert.time}</div>
               </div>
+              {onQuickMap && (stand || gate) && (
+                <button
+                  type="button"
+                  onClick={() => onQuickMap(stand, gate, alert.direction, alert.flightNumber)}
+                  className="flex items-center gap-1 px-2 py-1 rounded text-[10px] font-semibold text-[var(--theme-text-secondary)] hover:text-amber-500 border border-[var(--theme-border)] hover:border-amber-500/40 transition-colors self-start"
+                >
+                  <MapPin className="w-3 h-3" />
+                  Apron Map
+                </button>
+              )}
             </div>
           );
-        })}
+        })
+      )}
       </div>
 
       {/* Footer Load More */}
