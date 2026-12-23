@@ -258,7 +258,7 @@ export const FlightActionPlanTab: React.FC<FlightActionPlanTabProps> = ({
             ACTION PLAN DATA UNAVAILABLE
           </div>
           <p className="text-xs text-[var(--theme-text-secondary)] max-w-md mx-auto">
-            Unable to read Action Plan records right now. Live Flight Overview and Flight History remain unaffected.
+            Unable to read Action Plan records right now. Live Flight Overview and Gate Change History remain unaffected.
           </p>
           {canOpenWorkspaceTools && (
             <button

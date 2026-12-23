@@ -90,13 +90,16 @@ export const AoccFilterGrid: React.FC<AoccFilterGridProps> = ({
 
       {/* Fixed Operational Multi-Select Grid (Zero Horizontal Scroll) */}
       <div
-        className={`flight-card-container grid ${columnsClassName} gap-1.5 p-1.5 rounded-lg border shadow-lg bg-[var(--theme-toolbar)] border-[var(--theme-border)] w-full transition-all duration-200 ease-in-out`}
+        role="group"
+        aria-label={`${title} filter options`}
+        className={`flight-card-container grid ${columnsClassName} gap-1.5 p-1.5 rounded-lg border shadow-lg bg-[var(--theme-toolbar)] border-[var(--theme-border)] w-full`}
       >
         {/* ALL Card */}
         <button
           type="button"
           onClick={onSelectAll}
-          className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 ${
+          aria-pressed={isAllSelected}
+          className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
             isAllSelected
               ? tone.activeButton
               : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'
@@ -142,7 +145,8 @@ export const AoccFilterGrid: React.FC<AoccFilterGridProps> = ({
               key={item.id}
               type="button"
               onClick={() => onToggleItem(item.id)}
-              className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 ${
+              aria-pressed={isSelected}
+              className={`flight-feed-interactive px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center justify-between gap-1.5 select-none min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 isSelected
                   ? tone.activeButton
                   : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] bg-[var(--theme-card)]'

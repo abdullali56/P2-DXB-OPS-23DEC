@@ -31,11 +31,8 @@ import {
   Edit3,
   Globe,
   Tag,
-  ShieldCheck,
   AlertTriangle,
   History,
-  CheckCircle2,
-  Activity,
   Layers,
   Sparkles,
   FileText,
@@ -50,6 +47,7 @@ import { getCurrentDxbShift } from '../utils/flightUtils';
 import { useGlobalLiveFlights } from '../utils/liveFlightsStore';
 import { selectFlightActionPlanRecords } from '../utils/flightActionPlanSelector';
 import { FlightActionPlanTab } from './flight-details/FlightActionPlanTab';
+import { FlightGateChangeHistoryTab } from './flight-details/FlightGateChangeHistoryTab';
 
 const formatOperationalNoteTime = (timestamp: number) =>
   `${new Intl.DateTimeFormat('en-GB', {
@@ -138,7 +136,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
   const opsNote = useFlightOperationalNote(isOpen ? f : null, operator);
   const opsNoteTextareaRef = React.useRef<HTMLTextAreaElement | null>(null);
   const currentShift = getCurrentDxbShift();
-  const [activeTab, setActiveTab] = React.useState<'overview' | 'history' | 'action_plan'>('overview');
+  const [activeTab, setActiveTab] = React.useState<'overview' | 'gate_changes' | 'action_plan'>('overview');
   const [expandedActionPlanIds, setExpandedActionPlanIds] = React.useState<Record<string, boolean>>({});
   const [editingNoteId, setEditingNoteId] = React.useState<string | null>(null);
   const [editingNoteText, setEditingNoteText] = React.useState('');
@@ -216,12 +214,6 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
     return selectFlightActionPlanRecords(f, resolvedAllFlights);
   }, [isOpen, f, resolvedAllFlights, storeRevision]);
 
-  // Lazy-load flight history analysis: only compute when modal is open and History tab is active
-  const eccAnalysis = React.useMemo(() => {
-    if (!isOpen || activeTab !== 'history' || !f?.flightNumber) return null;
-    return ECCOperationsService.analyzeFlightHistory(f.flightNumber, undefined, resolvedAllFlights);
-  }, [isOpen, activeTab, f?.flightNumber, resolvedAllFlights, storeRevision]);
-
   if (!isOpen || !f) return null;
 
   const isArrival = f.arrivalDepartureFlag === 'A' || f.aviation === 'arrival';
@@ -293,8 +285,8 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
     );
   };
 
-  const tabOrder: Array<'overview' | 'history' | 'action_plan'> = ['overview', 'history', 'action_plan'];
-  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: 'overview' | 'history' | 'action_plan') => {
+  const tabOrder: Array<'overview' | 'gate_changes' | 'action_plan'> = ['overview', 'gate_changes', 'action_plan'];
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, current: 'overview' | 'gate_changes' | 'action_plan') => {
     const idx = tabOrder.indexOf(current);
     if (e.key === 'ArrowRight') {
       e.preventDefault();
@@ -376,7 +368,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
           </div>
         </div>
 
-        {/* Tab Navigation Bar (Exact required order: Flight Overview, Flight History, Action Plan) */}
+        {/* Tab Navigation Bar (Exact required order: Flight Overview, Gate Change History, Action Plan) */}
         <div
           role="tablist"
           aria-label="Flight details sections"
@@ -401,19 +393,19 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
           <button
             type="button"
             role="tab"
-            id="flight-tab-history"
-            aria-selected={activeTab === 'history'}
-            aria-controls="flight-tabpanel-history"
-            onClick={() => setActiveTab('history')}
-            onKeyDown={(e) => handleTabKeyDown(e, 'history')}
+            id="flight-tab-gate-changes"
+            aria-selected={activeTab === 'gate_changes'}
+            aria-controls="flight-tabpanel-gate-changes"
+            onClick={() => setActiveTab('gate_changes')}
+            onKeyDown={(e) => handleTabKeyDown(e, 'gate_changes')}
             className={`min-h-[36px] shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 cursor-pointer ${
-              activeTab === 'history'
+              activeTab === 'gate_changes'
                 ? 'bg-amber-500 text-[var(--theme-on-warning)] shadow-sm'
                 : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)]'
             }`}
           >
             <History className="w-3.5 h-3.5 shrink-0" />
-            <span>Flight History ({formatFlightNumber(f.flightNumber)})</span>
+            <span>Gate Change History ({formatFlightNumber(f.flightNumber)})</span>
           </button>
           <button
             type="button"
@@ -460,264 +452,18 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
               onToggleExpand={handleToggleActionPlanExpand}
             />
           </div>
-        ) : activeTab === 'history' ? (
+        ) : activeTab === 'gate_changes' ? (
           <div
             role="tabpanel"
-            id="flight-tabpanel-history"
-            aria-labelledby="flight-tab-history"
-            className="p-6 space-y-5 overflow-y-auto scrollbar-thin flex-1 text-xs font-mono"
+            id="flight-tabpanel-gate-changes"
+            aria-labelledby="flight-tab-gate-changes"
+            className="overflow-y-auto scrollbar-thin flex-1 min-h-0"
           >
-            {/* ECC Journey Analysis Card */}
-            {eccAnalysis && (
-              <div className="p-4 bg-[var(--theme-card)] rounded-xl border border-[var(--theme-border)] space-y-4 shadow-lg">
-                <div className="flex items-center justify-between border-b border-[var(--theme-border)] pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span className="text-sm font-bold text-[var(--theme-text)] uppercase tracking-wider">
-                      ECC Flight History Analysis ({formatFlightNumber(f.flightNumber)})
-                    </span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                    ECC Universal 2.2.3
-                  </span>
-                </div>
-
-                {/* Master Operational Record Sync Badge */}
-                <div className="p-2.5 rounded-lg bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-bold text-emerald-500">MASTER RECORD:</span>
-                    <span className="text-[var(--theme-text)]">ID: <strong>{eccAnalysis.masterRecordId || f.aodbUniqueField || 'N/A'}</strong></span>
-                    <span className="text-[var(--theme-text)]">Gate: <strong className="text-sky-400">{eccAnalysis.masterGate || gate || 'Unassigned'}</strong></span>
-                    <span className="text-[var(--theme-text)]">Stand: <strong className="text-amber-400">{eccAnalysis.masterStand || stand || '—'}</strong></span>
-                    <span className="text-[var(--theme-text-secondary)]">{eccAnalysis.masterStatus || countdown.text}</span>
-                  </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold text-[10px]">
-                    {eccAnalysis.masterSource || 'Departures Live Feed'}
-                  </span>
-                </div>
-
-                {/* Core Metrics: Journey Score & Operational Completeness */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                  <div className="p-3 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Journey Score</span>
-                    <span className="text-xl font-black text-emerald-400">
-                      {eccAnalysis.journeyScore}%
-                    </span>
-                  </div>
-                  <div className="p-3 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Operational Completeness</span>
-                    <span className="text-xl font-black text-sky-400">
-                      {eccAnalysis.operationalCompleteness}%
-                    </span>
-                  </div>
-                  <div className="p-3 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Connections Validated</span>
-                    <span className="text-xl font-black text-amber-400">
-                      {eccAnalysis.connectionsValidatedCount}
-                    </span>
-                  </div>
-                  <div className="p-3 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">ITT Records</span>
-                    <span className="text-xl font-black text-cyan-400">
-                      {eccAnalysis.ittRecordsCount}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Missing Events or Green Cleared Status */}
-                <div className="p-3 rounded-lg bg-[var(--theme-card)]/90 border border-[var(--theme-border)]">
-                  <div className="text-[11px] font-bold text-[var(--theme-text-secondary)] uppercase mb-1.5 flex items-center gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Missing Events & Anomaly Diagnostics:</span>
-                  </div>
-                  {eccAnalysis.missingEvents.length > 0 ? (
-                    <div className="space-y-1 text-rose-300 text-[11px]">
-                      {eccAnalysis.missingEvents.map((ev, i) => (
-                        <div key={i} className="flex items-center gap-1.5">
-                          <X className="w-3 h-3 text-rose-400 shrink-0" />
-                          <span>{ev}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-1.5 text-emerald-400 text-[11px] font-semibold">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>Zero Missing Events Detected · 100% Operational Journey Completeness</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Escort Timeline */}
-                <div className="space-y-2">
-                  <span className="text-[11px] font-bold text-purple-300 uppercase block tracking-wider">
-                    Escort & Passenger Milestones Timeline (GST)
-                  </span>
-                  <div className="space-y-1.5">
-                    {eccAnalysis.escortTimeline.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 bg-[var(--theme-card)]/80 rounded-lg border border-[var(--theme-border)] flex items-center justify-between text-[11px]"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-amber-400 font-bold">{item.timeGst}</span>
-                          <span className="text-[var(--theme-text)]">{item.milestone}</span>
-                          {item.officer && (
-                            <span className="text-[var(--theme-text-secondary)] text-[10px]">({item.officer})</span>
-                          )}
-                        </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                          {item.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Audit Trail with GST Timestamps */}
-                <div className="space-y-2">
-                  <span className="text-[11px] font-bold text-[var(--theme-text-secondary)] uppercase block tracking-wider">
-                    ECC Audit Trail (GST Timestamps)
-                  </span>
-                  <div className="space-y-1">
-                    {eccAnalysis.auditTrail.map((trail, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2 bg-[var(--theme-bg)]/60 rounded border border-[var(--theme-border)]/80 flex items-center justify-between text-[10px] text-[var(--theme-text-secondary)]"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="text-amber-300 font-bold">{trail.timestampGst}</span>
-                          <span className="text-[var(--theme-text)] font-semibold">{trail.event}</span>
-                          <span className="truncate max-w-sm">{trail.detail}</span>
-                        </div>
-                        <span className="text-[var(--theme-text-secondary)]">{trail.operator}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="p-4 bg-[var(--theme-bg)]/80 rounded-xl border border-[var(--theme-border)]/80 flex items-center justify-between">
-              <div>
-                <div className="text-sm font-bold text-[var(--theme-text)] uppercase tracking-wider">
-                  Previous 3 Operations: {formatFlightNumber(f.flightNumber)}
-                </div>
-                <div className="text-[11px] text-[var(--theme-text-secondary)] mt-0.5">
-                  {(() => {
-                    const resolvedHist = !isArrival ? FlightRoutingService.resolveFlightRecord(f) : null;
-                    const destDisplay =
-                      resolvedHist && resolvedHist.canonicalRouting && resolvedHist.canonicalRouting !== '____'
-                        ? resolvedHist.canonicalRouting
-                        : f.destination_iata || 'DXB';
-                    return `Route: ${f.origin_iata || 'DXB'} → ${destDisplay} · Historical AODB Log`;
-                  })()}
-                </div>
-              </div>
-              <div className="px-3 py-1 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 text-xs font-bold">
-                100% Verified Archive
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {/* Op #1 */}
-              <div className="p-4 bg-[var(--theme-bg)]/60 rounded-xl border border-[var(--theme-border)]/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] border border-amber-500/40">
-                      #1 Previous Operation
-                    </span>
-                    <span className="text-[var(--theme-text)] font-bold">26 Oct 2026</span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    On Time / Completed
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] pt-1">
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Gate Assigned:</span>
-                    <span className="text-sky-300 font-bold">Gate B28</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Stand Assigned:</span>
-                    <span className="text-amber-300 font-bold">Stand A12</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Delay Minutes:</span>
-                    <span className="text-emerald-400 font-bold">0 min (On Time)</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Connections:</span>
-                    <span className="text-[var(--theme-text)] font-bold">142 Pax (4 Rush)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Op #2 */}
-              <div className="p-4 bg-[var(--theme-bg)]/60 rounded-xl border border-[var(--theme-border)]/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] border border-amber-500/40">
-                      #2 Previous Operation
-                    </span>
-                    <span className="text-[var(--theme-text)] font-bold">25 Oct 2026</span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                    Delayed +18 min
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] pt-1">
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Gate Assigned:</span>
-                    <span className="text-sky-300 font-bold">Gate B26</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Stand Assigned:</span>
-                    <span className="text-amber-300 font-bold">Stand A11</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Delay Minutes:</span>
-                    <span className="text-amber-400 font-bold">+18 min (ATC Flow)</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Connections:</span>
-                    <span className="text-[var(--theme-text)] font-bold">136 Pax (7 Rush)</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Op #3 */}
-              <div className="p-4 bg-[var(--theme-bg)]/60 rounded-xl border border-[var(--theme-border)]/80 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px] border border-amber-500/40">
-                      #3 Previous Operation
-                    </span>
-                    <span className="text-[var(--theme-text)] font-bold">24 Oct 2026</span>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    On Time / Completed
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] pt-1">
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Gate Assigned:</span>
-                    <span className="text-sky-300 font-bold">Gate B30</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Stand Assigned:</span>
-                    <span className="text-amber-300 font-bold">Stand A15</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Delay Minutes:</span>
-                    <span className="text-emerald-400 font-bold">0 min (On Time)</span>
-                  </div>
-                  <div className="p-2.5 bg-[var(--theme-card)] rounded-lg border border-[var(--theme-border)]">
-                    <span className="text-[var(--theme-text-secondary)] block text-[10px]">Connections:</span>
-                    <span className="text-[var(--theme-text)] font-bold">155 Pax (2 Rush)</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <FlightGateChangeHistoryTab
+              flightNumber={f.flightNumber}
+              userId={userId || 'operator'}
+              userName={operator.name || 'Operator'}
+            />
           </div>
         ) : (
         <div

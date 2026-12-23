@@ -361,7 +361,7 @@ export const FloatingToolsDock: React.FC<FloatingToolsMenuProps> = ({
           <div
             role="dialog"
             aria-label="Workspace Hub"
-            className="mb-2 w-[calc(100vw-1.5rem)] sm:w-[390px] max-h-[calc(100dvh-7.5rem)] sm:max-h-[min(78vh,640px)] bg-[var(--theme-card)] border-2 border-[var(--theme-border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200"
+            className="mb-2 w-[calc(100vw-1.5rem)] sm:w-[340px] max-h-[calc(100dvh-7.5rem)] sm:max-h-[min(70vh,560px)] bg-[var(--theme-card)] border-2 border-[var(--theme-border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-[var(--theme-border)] bg-[var(--theme-toolbar)] shrink-0">
@@ -638,17 +638,16 @@ export const FloatingToolsDock: React.FC<FloatingToolsMenuProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center gap-2.5 p-1.5 sm:px-4 sm:py-2.5 rounded-2xl bg-[var(--theme-card)]/90 hover:bg-[var(--theme-card)] text-[var(--theme-text)] border-2 border-[var(--theme-border)] hover:border-amber-500/60 shadow-2xl backdrop-blur-md transition-all cursor-pointer group"
+          className="flex items-center justify-center p-2 sm:p-2.5 rounded-2xl bg-[var(--theme-card)]/90 hover:bg-[var(--theme-card)] text-[var(--theme-text)] border border-[var(--theme-border)] hover:border-amber-500/60 shadow-lg backdrop-blur-md transition-all cursor-pointer group"
           aria-label="Toggle Floating Tools Workspace Hub"
           aria-expanded={isOpen}
         >
-          <div className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center">
+          <div className="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-500 flex items-center justify-center ring-1 ring-amber-500/40">
             <Layers className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
           </div>
-          {/* Phone shows the icon only, so the dock stays small. */}
-          <span className="hidden sm:inline text-xs font-mono font-bold tracking-tight">Floating Tools</span>
+          <span className="hidden sm:inline text-[10px] font-mono font-bold tracking-tight">Tools</span>
           {openFloatingCount > 0 && (
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           )}
         </button>
       </div>

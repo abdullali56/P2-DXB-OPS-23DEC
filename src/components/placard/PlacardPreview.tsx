@@ -849,7 +849,7 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
       {/* Top Header Section: Emirates Brand Banner, Title & Inbound Flight */}
       {settings.showHeader !== false && (
         <div className="shrink-0">
-          <div className="flex items-start justify-between gap-3 pb-1.5 sm:pb-2">
+          <div className="flex items-center justify-between gap-3 pb-0.5 sm:pb-1">
             {/* Top-Left: Red Emirates Logo Banner */}
             <div className="flex flex-col items-start gap-1.5 shrink-0">
               {/* Official Brand Banner (Emirates / flydubai / Codeshare) */}
@@ -911,7 +911,7 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
             {/* Central Title */}
             <div className="flex-1 text-center px-2 flex flex-col items-center justify-center">
               <h1
-                className={`${weightClass} font-sans tracking-tight text-amber-600 dark:text-amber-400 uppercase leading-none`}
+                className={`${weightClass} font-sans tracking-tight text-[#B45309] print-force-color uppercase leading-none`}
                 style={{
                   fontSize:
                     settings.headerFontSize === 'sm'
@@ -950,15 +950,15 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
           </div>
 
           {/* New Operational Row: Remarks ────────── PAGE X OF Y */}
-          <div className="flex items-center gap-3 py-1 sm:py-1.5">
+          <div className="flex items-center gap-3 py-0.5 sm:py-1">
               {settings.showRemarks !== false && remarks && (
                   <div className="text-[10px] sm:text-xs font-mono font-bold text-neutral-800 uppercase tracking-wider shrink-0">
                       {remarks.toUpperCase()}
                   </div>
               )}
               {/* The divider line acting as spacer */}
-              <div className="flex-1 border-b-2 sm:border-b-4 border-black my-auto mx-2" />
-              <div className="text-[10px] sm:text-xs font-mono font-bold text-neutral-800 uppercase tracking-wider shrink-0">
+              <div className="flex-1 border-b sm:border-b-2 border-black my-auto mx-2" />
+              <div className="text-[10px] sm:text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider shrink-0">
                   PAGE {pageNumber} OF {totalPages}
               </div>
           </div>
@@ -1380,22 +1380,6 @@ export const PlacardPreview: React.FC<PlacardPreviewProps> = ({
         )}
       </div>
 
-      {/* Bottom Footer Section: Operational Remarks & DXB AOCC Stamp */}
-      {!shouldHideFrontFooter && settings.showFooter !== false && (
-        <div className="border-t-2 border-neutral-300 pt-2 shrink-0 flex items-center justify-between text-[9px] sm:text-[11px] font-mono text-neutral-600">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-black uppercase">DUBAI AIRPORTS AOCC</span>
-            <span>•</span>
-            <span>HIGH-PRIORITY PASSENGER TRANSFER</span>
-          </div>
-          <div className="font-bold text-neutral-900 print-force-color">
-            PAGE {pageNumber} OF {totalPages}
-          </div>
-          <div className="font-bold text-black">
-            {new Date().toLocaleTimeString('en-GB', { hour12: false })} GST
-          </div>
-        </div>
-      )}
     </>
   );
 

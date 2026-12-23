@@ -32,6 +32,7 @@ import {
 import { FloatingToolsDock } from './components/floating/FloatingToolsMenu';
 import { GateChangeMonitor } from './components/GateChangeMonitor';
 import { setGlobalLiveFlights, getGlobalLiveFlights, useGlobalLiveFlights, setPlacardPrefillFlight, setConnectionStatus, triggerAutoRecovery, setDisplayedDepartureFlights } from './utils/liveFlightsStore';
+import { useGateChangeIndicators } from './utils/useGateChangeIndicators';
 import { flightFeedCache } from './utils/flightFeedCache';
 import { GlobalPrintPortal } from './components/placard/GlobalPrintPortal';
 import { useEffectiveTheme } from './utils/useTheme';
@@ -401,6 +402,7 @@ function AppWorkspaceContent() {
   const isSearching = !!searchQuery.trim();
   const currentDxbShift = useMemo(() => getCurrentDxbShift(dxbNowMs), [dxbNowMs]);
   const todayWindow = useMemo(() => getDxbTodayWindow(dxbNowMs), [dxbNowMs]);
+  const gateChangeIndicators = useGateChangeIndicators(todayWindow.dateKey);
 
   // Authorized Flight Dataset -> Deduplication -> Strict Dubai TODAY-only restriction [00:00, 24:00) GST.
   // Neither Normal Live Feed nor Global Search may bypass this calendar-day gate.
@@ -587,6 +589,7 @@ function AppWorkspaceContent() {
           completedHiddenCount={completedHiddenCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          suggestionFlights={todayAuthorizedFlights}
           counts={counts}
           totalUnfilteredCount={todayAuthorizedFlights.length}
           compact
@@ -696,6 +699,7 @@ function AppWorkspaceContent() {
                     <ArrivalsPanel
                       flights={arrivalFlights}
                       allFlights={allFlights}
+                      gateChangeIndicators={gateChangeIndicators}
                       feedUnavailable={!!feedError && allFlights.length === 0}
                       onRetry={() => fetchLiveFlights(true)}
                       hideArrived={hideCompleted}
@@ -716,6 +720,7 @@ function AppWorkspaceContent() {
                     <DeparturesPanel
                       flights={departureFlights}
                       allFlights={allFlights}
+                      gateChangeIndicators={gateChangeIndicators}
                       feedUnavailable={!!feedError && allFlights.length === 0}
                       onRetry={() => fetchLiveFlights(true)}
                       hideDeparted={hideCompleted}
@@ -763,6 +768,7 @@ function AppWorkspaceContent() {
                 <ArrivalsPanel
                   flights={arrivalFlights}
                   allFlights={allFlights}
+                  gateChangeIndicators={gateChangeIndicators}
                   feedUnavailable={!!feedError && allFlights.length === 0}
                   onRetry={() => fetchLiveFlights(true)}
                   hideArrived={hideCompleted}
@@ -782,6 +788,7 @@ function AppWorkspaceContent() {
                 <DeparturesPanel
                   flights={departureFlights}
                   allFlights={allFlights}
+                  gateChangeIndicators={gateChangeIndicators}
                   feedUnavailable={!!feedError && allFlights.length === 0}
                   onRetry={() => fetchLiveFlights(true)}
                   hideDeparted={hideCompleted}
@@ -1040,6 +1047,7 @@ function AppWorkspaceContent() {
               <ArrivalsPanel
                 flights={allFlights.filter((f) => f.arrivalDepartureFlag === 'A')}
                 allFlights={allFlights}
+                gateChangeIndicators={gateChangeIndicators}
                 onQuickMap={handleOpenQuickMap}
               />
             )}
@@ -1047,6 +1055,7 @@ function AppWorkspaceContent() {
               <DeparturesPanel
                 flights={allFlights.filter((f) => f.arrivalDepartureFlag === 'D')}
                 allFlights={allFlights}
+                gateChangeIndicators={gateChangeIndicators}
                 onQuickMap={handleOpenQuickMap}
               />
             )}
@@ -1174,6 +1183,7 @@ function AppWorkspaceContent() {
         airlineFilter={airlineFilter}
         terminalFilter={terminalFilter}
         shiftFilter={shiftFilter}
+        compactInline={activeTab === 'all'}
       />
     </div>
   );

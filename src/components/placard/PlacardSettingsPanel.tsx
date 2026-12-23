@@ -1005,16 +1005,6 @@ export const PlacardSettingsPanel: React.FC<PlacardSettingsPanelProps> = ({
             />
           </label>
 
-          <label className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--theme-card)]/60 border border-[var(--theme-border)] hover:border-[var(--theme-border)] cursor-pointer">
-            <span className="text-[var(--theme-text)] font-medium">AOCC Footer Stamp & Time</span>
-            <input
-              type="checkbox"
-              checked={settings.showFooter}
-              onChange={(e) => updateSetting('showFooter', e.target.checked)}
-              className="w-4 h-4 accent-amber-500 rounded cursor-pointer"
-            />
-          </label>
-
           <label className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--theme-card)]/60 border border-amber-500/40 hover:border-amber-400 cursor-pointer sm:col-span-2">
             <div className="flex flex-col">
               <span className="text-amber-300 font-bold font-mono">Print Notes On Back Side (Duplex Printing)</span>

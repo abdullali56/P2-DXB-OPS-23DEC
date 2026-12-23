@@ -729,11 +729,21 @@ async function runTests(): Promise<void> {
 
   const modalContent = fs.readFileSync(path.resolve(rootDir, 'src/components/FlightDetailsModal.tsx'), 'utf-8');
   const overviewIdx = modalContent.indexOf('Flight Overview');
-  const historyIdx = modalContent.indexOf('Flight History (');
+  const gateHistoryIdx = modalContent.indexOf('Gate Change History (');
   const actionPlanIdx = modalContent.indexOf('Action Plan (');
   assert(
-    overviewIdx > 0 && historyIdx > overviewIdx && actionPlanIdx > historyIdx,
-    'FlightDetailsModal tabs follow exact order: Flight Overview, Flight History, Action Plan'
+    overviewIdx > 0 && gateHistoryIdx > overviewIdx && actionPlanIdx > gateHistoryIdx,
+    'FlightDetailsModal tabs follow exact order: Flight Overview, Gate Change History, Action Plan'
+  );
+  assert(
+    !modalContent.includes('Flight History (') &&
+      !modalContent.includes('ECC Flight History Analysis') &&
+      !modalContent.includes('Previous 3 Operations'),
+    'FlightDetailsModal removes Flight History tab and legacy content'
+  );
+  assert(
+    modalContent.includes('FlightGateChangeHistoryTab'),
+    'FlightDetailsModal renders flight-specific gate change history tab'
   );
   assert(modalContent.includes('NEW') && modalContent.includes('print:hidden'), 'NEW badge is marked print:hidden');
 

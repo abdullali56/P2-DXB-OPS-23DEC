@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DepartureConcourse, DxbRawFlight, ShiftType } from '../types/flight';
 import { ActiveViewFilterContext, compareFlightCountdown, getActualDepartureTime, getCountdownTierStyle, getFlightAfterShiftStatus, getFlightCountdown, getFlightOutOfViewReasons, getGateDisplay, getScheduledDepartureTime, getTerminalDisplay, parseDxbFlightDateTime, formatCustomCountdown, filterCompletedFlights, formatFlightStatusDisplay, getFlightGateConflict, cleanGateOrStand, sortFlightsByCountdown, formatFlightNumber, isCancelledFlight, getCancelledTime } from '../utils/flightUtils';
 import { resolveDepartureMapping } from '../utils/standGateMapping';
+import { getFlightGateChangeIndicator, type GateChangeIndicatorLookup } from '../utils/gateChangeIndicators';
+import { GateChangedDot } from './GateChangedDot';
 import { StandGateStore, useStandGateStore } from '../utils/standGateStore';
 import { EmptyOrUnavailable } from './EmptyOrUnavailable';
 import { FlightDetailsModal } from './FlightDetailsModal';
@@ -24,6 +26,7 @@ import { AoccFilterGrid } from './AoccFilterGrid';
 interface DeparturesPanelProps {
   flights: DxbRawFlight[];
   allFlights?: DxbRawFlight[];
+  gateChangeIndicators?: GateChangeIndicatorLookup;
   feedUnavailable?: boolean;
   onRetry?: () => void;
   hideDeparted?: boolean;
@@ -53,6 +56,7 @@ function concourseTerminalHelp(conc: DepartureConcourse): string {
 const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
   flights,
   allFlights,
+  gateChangeIndicators,
   feedUnavailable,
   onRetry,
   hideDeparted,
@@ -1157,44 +1161,60 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
           <thead>
             <tr className="border-b text-[11px] uppercase tracking-wider font-semibold font-mono border-[var(--theme-border)] bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)]">
               <th
-                onClick={() => toggleSort('flight')}
-                className="py-2 px-2.5 cursor-pointer hover:text-amber-500 transition-colors w-[125px]"
+                aria-sort={sortField === 'flight' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                className="py-2 px-2.5 w-[125px]"
               >
-                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('flight')}
+                  className="w-full flex items-center gap-1 text-left uppercase tracking-wider hover:text-amber-500 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
                   <span className="flex flex-col leading-tight whitespace-nowrap">
                     <span>Flight</span>
                     <span>Airline</span>
                   </span>
-                  <ArrowUpDown className="w-3 h-3 shrink-0 text-[var(--theme-text-secondary)]" />
-                </div>
+                  <ArrowUpDown className={`w-3 h-3 shrink-0 ${sortField === 'flight' ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`} aria-hidden="true" />
+                </button>
               </th>
               <th
-                onClick={() => toggleSort('concourse')}
-                className="py-2 px-2.5 cursor-pointer hover:text-amber-500 transition-colors min-w-[125px]"
+                aria-sort={sortField === 'concourse' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                className="py-2 px-2.5 min-w-[125px]"
               >
-                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('concourse')}
+                  className="w-full flex items-center gap-1 text-left uppercase tracking-wider hover:text-amber-500 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
                   Route / Area
-                  <ArrowUpDown className="w-3 h-3 text-[var(--theme-text-secondary)]" />
-                </div>
+                  <ArrowUpDown className={`w-3 h-3 shrink-0 ${sortField === 'concourse' ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`} aria-hidden="true" />
+                </button>
               </th>
               <th
-                onClick={() => toggleSort(sortField === 'time' ? 'countdown' : 'time')}
-                className="py-2 px-2.5 cursor-pointer hover:text-amber-500 transition-colors w-[130px]"
+                aria-sort={sortField === 'time' || sortField === 'countdown' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                className="py-2 px-2.5 w-[130px]"
                 title="Sort by Schedule Time or Countdown"
               >
-                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => toggleSort(sortField === 'time' ? 'countdown' : 'time')}
+                  className="w-full flex items-center gap-1 text-left uppercase tracking-wider hover:text-amber-500 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
                   Schedule
-                  <ArrowUpDown className={`w-3 h-3 ${sortField === 'time' || sortField === 'countdown' ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`} />
-                </div>
+                  <ArrowUpDown className={`w-3 h-3 shrink-0 ${sortField === 'time' || sortField === 'countdown' ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`} aria-hidden="true" />
+                </button>
               </th>
               <th
-                onClick={() => toggleSort('status')}
-                className="py-2 px-2.5 cursor-pointer hover:text-amber-500 transition-colors w-[85px]"
+                aria-sort={sortField === 'status' ? (sortAsc ? 'ascending' : 'descending') : 'none'}
+                className="py-2 px-2.5 w-[85px]"
               >
-                <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('status')}
+                  className="w-full flex items-center gap-1 text-left uppercase tracking-wider hover:text-amber-500 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                >
                   Status
-                  <ArrowUpDown className="w-3 h-3 text-[var(--theme-text-secondary)]" />
-                </div>
+                  <ArrowUpDown className={`w-3 h-3 shrink-0 ${sortField === 'status' ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'}`} aria-hidden="true" />
+                </button>
               </th>
               <th className="py-2 px-2.5 min-w-[110px]">Gate & Stand</th>
               <th className="py-2 px-2 w-[45px] text-center">Terminal</th>
@@ -1213,6 +1233,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
               const mapping = resolveDepartureMapping(flight.gateNumber, flight.aircraftParkingPosition);
               const countdown = getFlightCountdown(flight, now);
               const conflict = getFlightGateConflict(flight, allFlights || flights);
+              const gateChange = getFlightGateChangeIndicator(gateChangeIndicators, flight);
 
               const handleQuickMapClick = (e: React.MouseEvent) => {
                 e.stopPropagation();
@@ -1241,7 +1262,16 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                 <tr
                   key={`${flight.aodbUniqueField || flight.flightNumber || 'dep'}-${idx}`}
                   onClick={() => setSelectedFlight(flight)}
-                  className={`transition-colors group cursor-pointer ${
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedFlight(flight);
+                    }
+                  }}
+                  tabIndex={0}
+                  aria-label={`Open flight ${flight.flightNumber} details`}
+                  className={`transition-colors group cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-500 ${
                     isImminent
                       ? 'bg-amber-500/10 hover:bg-amber-500/15 border-l-2 border-l-amber-500'
                       : 'bg-[var(--theme-table)] hover:bg-[var(--theme-hover)]'
@@ -1532,6 +1562,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                             return 'Gate Unassigned';
                           })()}
                         </span>
+                        <GateChangedDot indicator={gateChange} />
                       </div>
                       {conflict.hasConflict && (
                         <div className="py-0.5">
@@ -1658,6 +1689,7 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
           const mapping = resolveDepartureMapping(flight.gateNumber, flight.aircraftParkingPosition);
           const countdown = getFlightCountdown(flight, now);
           const conflict = getFlightGateConflict(flight, allFlights || flights);
+          const gateChange = getFlightGateChangeIndicator(gateChangeIndicators, flight);
 
           const handleQuickMapClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -1686,7 +1718,17 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
             <div
               key={`${flight.aodbUniqueField || flight.flightNumber || 'mdep'}-${idx}`}
               onClick={() => setSelectedFlight(flight)}
-              className={`flight-card-container flight-card-item flight-feed-interactive rounded-xl border border-[var(--theme-border)] shadow-lg transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer ${
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedFlight(flight);
+                }
+              }}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open flight ${flight.flightNumber} details`}
+              className={`flight-card-container flight-card-item flight-feed-interactive rounded-xl border border-[var(--theme-border)] shadow-lg transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                 fontScale === 'sm'
                   ? 'p-2.5 space-y-1.5'
                   : fontScale === 'lg'
@@ -1880,22 +1922,25 @@ const DeparturesPanelComponent: React.FC<DeparturesPanelProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className={`font-bold text-sky-500 truncate mt-0.5 ${
+                  <div className={`font-bold text-sky-500 mt-0.5 flex items-center gap-1.5 min-w-0 ${
                     fontScale === 'sm' ? 'text-xs' : fontScale === 'lg' ? 'text-sm font-black' : 'text-xs'
                   }`}>
-                    {(() => {
-                      const actualGate = cleanGateOrStand(flight.gateNumber);
-                      const mappedGate = cleanGateOrStand(mapping.gate);
-                      const rawGate = actualGate || mappedGate;
-                      if (rawGate && rawGate.toLowerCase() !== 'remote') {
-                        const clean = rawGate.replace(/^gate\s*/i, '');
-                        return fontScale === 'sm' ? clean : `Gate ${clean}`;
-                      }
-                      if (mapping.isRemote) {
-                        return fontScale === 'sm' ? 'Remote' : 'Remote Gate';
-                      }
-                      return fontScale === 'sm' ? '—' : 'Gate Unassigned';
-                    })()}
+                    <span className="truncate">
+                      {(() => {
+                        const actualGate = cleanGateOrStand(flight.gateNumber);
+                        const mappedGate = cleanGateOrStand(mapping.gate);
+                        const rawGate = actualGate || mappedGate;
+                        if (rawGate && rawGate.toLowerCase() !== 'remote') {
+                          const clean = rawGate.replace(/^gate\s*/i, '');
+                          return fontScale === 'sm' ? clean : `Gate ${clean}`;
+                        }
+                        if (mapping.isRemote) {
+                          return fontScale === 'sm' ? 'Remote' : 'Remote Gate';
+                        }
+                        return fontScale === 'sm' ? '—' : 'Gate Unassigned';
+                      })()}
+                    </span>
+                    <GateChangedDot indicator={gateChange} />
                   </div>
                   <div className={`text-amber-500 truncate ${
                     fontScale === 'sm' ? 'text-[9px]' : fontScale === 'lg' ? 'text-xs font-bold' : 'text-[10px]'

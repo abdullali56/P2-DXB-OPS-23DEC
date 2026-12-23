@@ -9,6 +9,7 @@ import { createServer as createViteServer } from 'vite';
 import { WebSocketServer, WebSocket } from 'ws';
 import { generateOperationalDxbFlights } from './src/data/dxbScheduleFallback';
 import { createGateChangeMonitor } from './src/services/GateChangeMonitorService';
+import { buildGateChangeIndicators } from './src/utils/gateChangeIndicators';
 import ExcelJS from 'exceljs';
 import {
   applyMovementAttribution,
@@ -3625,6 +3626,17 @@ app.get('/api/gate-monitor/summary', (req: Request, res: Response) => {
   }
 });
 
+app.get('/api/gate-monitor/indicators', (req: Request, res: Response) => {
+  try {
+    const date = req.query.date ? String(req.query.date).trim() : undefined;
+    const events = gateChangeMonitor.getEvents({ date, limit: 5000 });
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ indicators: buildGateChangeIndicators(events, date) });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err?.message || 'Gate monitor indicators failed' });
+  }
+});
+
 app.get('/api/gate-monitor/events', (req: Request, res: Response) => {
   try {
     res.json({ events: gateChangeMonitor.getEvents({
@@ -4289,8 +4301,9 @@ async function startServer() {
     });
   }
 
-  server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[DXB Ops Center] Server with WebSocket running on http://0.0.0.0:${PORT}`);
+  const HOST = process.env.HOST || '127.0.0.1';
+  server.listen(PORT, HOST, () => {
+    console.log(`[DXB Ops Center] Server with WebSocket running on http://${HOST}:${PORT}`);
   });
 }
 
