@@ -7,6 +7,7 @@ import {
   getFlightCountdown,
   getScheduledArrivalTime,
   getScheduledDepartureTime,
+  getShiftWindow,
 } from '../utils/flightUtils';
 import {
   Clock,
@@ -204,6 +205,18 @@ export const FilterBar: React.FC<FilterBarProps> = ({
     if (shiftFilter === 'NIGHT') return 'Night (17:00-05:00)';
     return 'All Shifts (24h)';
   };
+
+  const formatShiftDate = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', timeZone: 'Asia/Dubai' });
+    } catch {
+      return '';
+    }
+  };
+
+  const liveShiftWindow = getShiftWindow('CURRENT', Date.now());
+  const morningShiftWindow = getShiftWindow('MORNING', Date.now());
+  const nightShiftWindow = getShiftWindow('NIGHT', Date.now());
 
   const getAirlineLabel = () => {
     if (airlineFilter === 'EK_FZ') return 'EK + FZ';
@@ -434,7 +447,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                       <span>Live Shift (Auto)</span>
                       <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
                     </div>
-                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">Auto-detect Active Shift Window</div>
+                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">{formatShiftDate(liveShiftWindow.startIso)} {liveShiftWindow.startIso.slice(11,16)} – {formatShiftDate(liveShiftWindow.endIso)} {liveShiftWindow.endIso.slice(11,16)}</div>
                   </div>
                   {shiftFilter === 'CURRENT' && <Check className="w-4 h-4 text-amber-500 shrink-0" />}
                 </button>
@@ -453,7 +466,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 >
                   <div className="text-left">
                     <div className="font-semibold">Morning Shift</div>
-                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">05:00 – 17:00 (Hides Night)</div>
+                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">05:00 ({formatShiftDate(morningShiftWindow.startIso)}) – 17:00 ({formatShiftDate(morningShiftWindow.endIso)})</div>
                   </div>
                   {shiftFilter === 'MORNING' && <Check className="w-4 h-4 text-emerald-600 shrink-0" />}
                 </button>
@@ -472,7 +485,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                 >
                   <div className="text-left">
                     <div className="font-semibold">Night Shift</div>
-                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">17:00 – 05:00 +1 (Hides Day)</div>
+                    <div className="text-[10px] text-[var(--theme-text-secondary)] font-mono">17:00 ({formatShiftDate(nightShiftWindow.startIso)}) – 05:00 ({formatShiftDate(nightShiftWindow.endIso)})</div>
                   </div>
                   {shiftFilter === 'NIGHT' && <Check className="w-4 h-4 text-blue-600 shrink-0" />}
                 </button>

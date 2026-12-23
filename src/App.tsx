@@ -460,7 +460,7 @@ function AppWorkspaceContent() {
 
   // Path A — Normal Live Feed: TODAY -> Airline -> Terminal -> Selected Shift (+ same-day Action Plan after-shift flights)
   const normalBaseFilteredFlights = useMemo(() => {
-    let result = todayAuthorizedFlights;
+    let result = operationalSearchFlights;
     result = filterByAirline(result, airlineFilter);
     result = filterByTerminal(result, terminalFilter);
     const shiftFiltered = filterByShift(result, shiftFilter, dxbNowMs);
@@ -472,7 +472,7 @@ function AppWorkspaceContent() {
       ];
     }
     return shiftFiltered;
-  }, [todayAuthorizedFlights, airlineFilter, terminalFilter, shiftFilter, afterShiftPlanFlights, dxbNowMs]);
+  }, [operationalSearchFlights, airlineFilter, terminalFilter, shiftFilter, afterShiftPlanFlights, dxbNowMs]);
 
   // Path B — Global Flight Search: TODAY -> Independent Global Search (ignores shift, airline, terminal, area, concourse, completion filters)
   const globalSearchResults = useMemo(() => {

@@ -200,17 +200,17 @@ console.log('\n[3] Strict Dubai TODAY-Only Window (21 Dec 2026)');
     at1700.includes('T-1700') &&
       at1700.includes('T-2359') &&
       at1700.includes('FIS-IN') &&
-      !at1700.includes('T-1659') &&
-      !at1700.includes('TM-0000') &&
-      !at1700.includes('TM-0200') &&
-      !at1700.includes('UTC-OUT') &&
-      !at1700.includes('FIS-TMR'),
-    'At 17:00 GST auto-switches to Night Shift TODAY-only [17:00, 24:00) (excludes tomorrow 00:00 & 02:00)',
+      at1700.includes('TM-0000') &&
+      at1700.includes('TM-0200') &&
+      at1700.includes('UTC-OUT') &&
+      at1700.includes('FIS-TMR') &&
+      !at1700.includes('T-1659'),
+    'At 17:00 GST auto-switches to Night Shift [17:00 today, 05:00 tomorrow) (includes early morning)',
     JSON.stringify(at1700)
   );
   check(
-    at2359.includes('T-1700') && at2359.includes('T-2359') && !at2359.includes('TM-0000') && !at2359.includes('TM-0200'),
-    'At 23:59:59 GST Night Shift still strictly excludes tomorrow'
+    at2359.includes('T-1700') && at2359.includes('T-2359') && at2359.includes('TM-0000') && at2359.includes('TM-0200'),
+    'At 23:59:59 GST Night Shift includes tomorrow early morning'
   );
 
   // Midnight rollover (23:59:59 -> 00:00:00 on 22 Dec 2026)
@@ -440,7 +440,7 @@ console.log('\n[5] Component Integration Guards');
 
   check(appSrc.includes('nextMidnightMs = getDxbTodayWindow(now).endMs'), 'App.tsx schedules exact midnight GST rollover wake-up');
   check(appSrc.includes('filterFlightsToTodayInDxb(deduplicateFlights(allFlights), dxbNowMs)'), 'App.tsx deduplicates and gates all flights strictly to TODAY');
-  check(appSrc.includes('todayOnly: true'), 'App.tsx passes mandatory todayOnly: true to Global Search');
+  check(appSrc.includes('todayOnly: false'), 'App.tsx uses operational search window for Global Search (todayOnly: false)');
   check(arrSrc.includes('OUTSIDE CURRENT SHIFT'), 'ArrivalsPanel displays explicit OUTSIDE CURRENT SHIFT indicator');
   check(depSrc.includes('OUTSIDE CURRENT SHIFT'), 'DeparturesPanel displays explicit OUTSIDE CURRENT SHIFT indicator');
 }

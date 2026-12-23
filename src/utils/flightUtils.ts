@@ -1594,12 +1594,13 @@ export function filterByShift(
   } else {
     const window = getShiftWindow(rawShift as ShiftType, referenceDate);
     activeShift = window.type;
-    // Clamp the active shift window strictly to today's Dubai calendar day:
-    // - Morning Shift: [today 05:00, today 17:00)
-    // - Night Shift at 00:00–04:59: [today 00:00, today 05:00) (excludes yesterday 17:00–23:59)
-    // - Night Shift at 05:00–23:59: [today 17:00, tomorrow 00:00) (excludes tomorrow 00:00–04:59)
+    // Morning Shift stays within today's calendar day.
+    // Night Shift in the evening (17:00+) extends into tomorrow's early morning (00:00–05:00)
+    // so the full operational night window is visible; early-morning night (00:00–04:59)
+    // stays clamped to today's early portion.
+    const isNightEvening = activeShift === 'NIGHT' && dxb.hour >= 5;
     effectiveStartMs = Math.max(window.startMs, todayWin.startMs);
-    effectiveEndMs = Math.min(window.endMs, todayWin.endMs);
+    effectiveEndMs = isNightEvening ? window.endMs : Math.min(window.endMs, todayWin.endMs);
     effectiveStartIso = effectiveStartMs === todayWin.startMs ? todayWin.startIso : window.startIso;
     effectiveEndIso = effectiveEndMs === todayWin.endMs ? todayWin.endIso : window.endIso;
   }

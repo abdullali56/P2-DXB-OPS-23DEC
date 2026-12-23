@@ -230,11 +230,11 @@ console.log('=== RUNNING DXB LIVE SHIFT FILTER VERIFICATION SUITE ===\n');
     activeShift === 'NIGHT' &&
       resultNumbers.includes('EK 1700') &&
       resultNumbers.includes('EK 2345') &&
-      !resultNumbers.includes('EK 0030') &&
-      !resultNumbers.includes('EK 0459') &&
+      resultNumbers.includes('EK 0030') &&
+      resultNumbers.includes('EK 0459') &&
       !resultNumbers.includes('EK 1659') &&
       !resultNumbers.includes('EK 0500-NEXT'),
-    'Night Shift Evening (TODAY-only): 18:00 DXB on 3 Nov includes [3 Nov 17:00 to 4 Nov 00:00) and strictly excludes tomorrow (4 Nov 00:30, 04:59, 05:00)'
+    'Night Shift Evening: 18:00 DXB on 3 Nov includes [3 Nov 17:00 to 4 Nov 05:00) and excludes before 17:00 and at/after 05:00'
   );
 }
 
@@ -306,10 +306,12 @@ console.log('=== RUNNING DXB LIVE SHIFT FILTER VERIFICATION SUITE ===\n');
   const ordered = filtered.map((f) => f.flightNumber);
 
   assert(
-    ordered.length === 2 &&
+    ordered.length === 4 &&
       ordered[0] === 'FLT-1830' &&
-      ordered[1] === 'FLT-2345',
-    'Chronological Sorting (TODAY-only): At 20:00 on 3 Nov orders 18:30 -> 23:45 and excludes tomorrow 00:15 / 02:00'
+      ordered[1] === 'FLT-2345' &&
+      ordered[2] === 'FLT-0015' &&
+      ordered[3] === 'FLT-0200',
+    'Chronological Sorting: At 20:00 on 3 Nov orders 18:30 -> 23:45 -> 00:15 -> 02:00 across midnight'
   );
 }
 
@@ -422,8 +424,8 @@ console.log('=== RUNNING DXB LIVE SHIFT FILTER VERIFICATION SUITE ===\n');
   const filteredJan = filterByShift([flightNextYear], 'CURRENT', new Date('2027-01-01T00:05:00+04:00'));
 
   assert(
-    dxbParts.year === 2027 && dxbParts.month === 1 && dxbParts.day === 1 && filteredDec.length === 0 && filteredJan.length === 1,
-    'Year Boundary (TODAY-only): 01 Jan 2027 derives year 2027, excluded on 31 Dec, included after midnight on 01 Jan'
+    dxbParts.year === 2027 && dxbParts.month === 1 && dxbParts.day === 1 && filteredDec.length === 1 && filteredJan.length === 1,
+    'Year Boundary: 01 Jan 2027 derives year 2027, included on 31 Dec evening (night shift) and after midnight on 01 Jan'
   );
 }
 
