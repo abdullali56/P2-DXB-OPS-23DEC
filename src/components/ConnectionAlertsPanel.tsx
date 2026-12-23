@@ -41,6 +41,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
   const [displayCount, setDisplayCount] = useState<number>(50);
   const [filterSeverity, setFilterSeverity] = useState<'all' | 'critical' | 'warning' | 'info'>('all');
   const [directionFilter, setDirectionFilter] = useState<'ALL' | 'Departure' | 'Arrival'>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [fontScale] = useMobileFontScale();
   useDXBTheme();
 
@@ -73,6 +74,11 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
     }
     if (filterSeverity !== 'all' && a.severity !== filterSeverity) {
       return false;
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      const haystack = `${a.flightNumber} ${a.airline} ${a.alertType} ${a.detail} ${a.gateNumber || ''} ${a.parkingStand || ''}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
     }
     return true;
   });
@@ -212,9 +218,14 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           </div>
         </div>
 
-        {/* Severity filter & Count summary */}
-        <div className="flex items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-1">
+        {/* Search & Severity filter & Count summary */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+          <div className="relative flex-1 min-w-0">
+            <input type="search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search flight, airline, gate, stand..." aria-label="Search connection alerts" className="w-full px-3 py-1.5 pl-8 text-xs rounded-lg border bg-[var(--theme-card-secondary)] border-[var(--theme-border)] text-[var(--theme-text)] placeholder:text-[var(--theme-text-secondary)] focus:outline-none focus:ring-1 focus:ring-amber-500" />
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)] pointer-events-none" aria-hidden="true">⌕</span>
+          </div>
+          <div className="flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-1">
             <span className="text-[10px] uppercase font-mono mr-1 text-[var(--theme-text-secondary)]">Severity:</span>
             <button
               onClick={() => setFilterSeverity('all')}
@@ -253,6 +264,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           </span>
         </div>
       </div>
+      </div>
 
       {/* DESKTOP / TABLET Table View */}
       <div className="hidden sm:block overflow-x-auto flex-1 scrollbar-thin max-h-[62vh] overflow-y-auto">
@@ -263,7 +275,7 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           data-design-path="DXB OPS → Connections Module → Connection Widget → Connection Alerts Table"
           className="w-full text-left border-collapse min-w-[620px]"
         >
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr className="border-b text-[11px] uppercase tracking-wider font-semibold font-mono border-[var(--theme-border)] bg-[var(--theme-toolbar)] text-[var(--theme-text-secondary)]">
               <th className="py-2.5 px-2 sm:px-4">Flight</th>
               <th className="py-2.5 px-2 sm:px-4">Alert Type</th>
@@ -275,9 +287,15 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
           <tbody className="divide-y text-xs font-sans divide-[var(--theme-border)] text-[var(--theme-text)]">
             {visibleAlerts.map((alert) => {
               const { stand, gate, isRemote } = resolveAlertLocation(alert);
+              const severityBorder =
+                alert.severity === 'critical'
+                  ? 'border-l-4 border-l-rose-500'
+                  : alert.severity === 'warning'
+                  ? 'border-l-4 border-l-amber-500'
+                  : 'border-l-4 border-l-blue-500';
 
               return (
-                <tr key={alert.id} className="hover:bg-[var(--theme-hover)] transition-colors">
+                <tr key={alert.id} className={`hover:bg-[var(--theme-hover)] transition-colors ${severityBorder}`}>
                   <td className="py-2.5 px-2 sm:px-4 font-mono font-bold text-[var(--theme-text)] whitespace-nowrap">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span>{formatFlightNumber(alert.flightNumber)}</span>
@@ -316,9 +334,10 @@ const ConnectionAlertsPanelComponent: React.FC<ConnectionAlertsPanelProps> = ({
                         <button
                           onClick={() => onQuickMap(stand, gate, alert.direction, alert.flightNumber)}
                           title="View Stand/Gate on Apron Map"
-                          className="p-1 rounded hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] hover:text-amber-500 transition-colors"
+                          className="flex items-center gap-1 px-2 py-1 rounded hover:bg-amber-500/10 text-[var(--theme-text-secondary)] hover:text-amber-500 transition-colors border border-[var(--theme-border)] hover:border-amber-500/40"
                         >
                           <MapPin className="w-3.5 h-3.5" />
+                          <span className="hidden md:inline text-[10px] font-semibold">Apron Map</span>
                         </button>
                       )}
                     </div>
