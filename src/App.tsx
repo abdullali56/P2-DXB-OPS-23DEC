@@ -404,6 +404,21 @@ function AppWorkspaceContent() {
   const todayWindow = useMemo(() => getDxbTodayWindow(dxbNowMs), [dxbNowMs]);
   const gateChangeIndicators = useGateChangeIndicators(todayWindow.dateKey);
 
+  // Operational search window: during the night shift, extend into the next calendar day
+  // (up to 05:00 GST) so early-morning departures (e.g. EK338 at 02:40) are searchable.
+  const operationalSearchFlights = useMemo(() => {
+    const todayWin = getDxbTodayWindow(dxbNowMs);
+    const isNight = currentDxbShift === 'NIGHT';
+    const endMs = isNight ? todayWin.startMs + 29 * 60 * 60 * 1000 : todayWin.endMs;
+    const dxb = getAuthoritativeDxbNow(dxbNowMs);
+    return (allFlights || []).filter((f) => {
+      if (!f) return false;
+      const scheduledMs = parseFlightScheduledDxb(f, { year: dxb.year, month: dxb.month });
+      if (scheduledMs === null || isNaN(scheduledMs)) return false;
+      return scheduledMs >= todayWin.startMs && scheduledMs < endMs;
+    });
+  }, [allFlights, dxbNowMs, currentDxbShift]);
+
   // Authorized Flight Dataset -> Deduplication -> Strict Dubai TODAY-only restriction [00:00, 24:00) GST.
   // Neither Normal Live Feed nor Global Search may bypass this calendar-day gate.
   const todayAuthorizedFlights = useMemo(
@@ -462,11 +477,11 @@ function AppWorkspaceContent() {
   // Path B — Global Flight Search: TODAY -> Independent Global Search (ignores shift, airline, terminal, area, concourse, completion filters)
   const globalSearchResults = useMemo(() => {
     if (!isSearching) return [];
-    return searchFlights(todayAuthorizedFlights, searchQuery, dxbNowMs, {
+    return searchFlights(operationalSearchFlights, searchQuery, dxbNowMs, {
       ignoreMaxWindow: true,
-      todayOnly: true,
+      todayOnly: false,
     });
-  }, [todayAuthorizedFlights, searchQuery, isSearching, dxbNowMs]);
+  }, [operationalSearchFlights, searchQuery, isSearching, dxbNowMs]);
 
   // Shared active filter context passed to panels so Global Search can explain why a match is outside the current view
   const activeSearchContext = useMemo(
@@ -589,9 +604,9 @@ function AppWorkspaceContent() {
           completedHiddenCount={completedHiddenCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          suggestionFlights={todayAuthorizedFlights}
+          suggestionFlights={operationalSearchFlights}
           counts={counts}
-          totalUnfilteredCount={todayAuthorizedFlights.length}
+          totalUnfilteredCount={operationalSearchFlights.length}
           compact
         />
       )}
