@@ -477,11 +477,11 @@ function AppWorkspaceContent() {
   // Path B — Global Flight Search: TODAY -> Independent Global Search (ignores shift, airline, terminal, area, concourse, completion filters)
   const globalSearchResults = useMemo(() => {
     if (!isSearching) return [];
-    return searchFlights(operationalSearchFlights, searchQuery, dxbNowMs, {
+    return searchFlights(allFlights, searchQuery, dxbNowMs, {
       ignoreMaxWindow: true,
       todayOnly: false,
     });
-  }, [operationalSearchFlights, searchQuery, isSearching, dxbNowMs]);
+  }, [allFlights, searchQuery, isSearching, dxbNowMs]);
 
   // Shared active filter context passed to panels so Global Search can explain why a match is outside the current view
   const activeSearchContext = useMemo(
@@ -604,9 +604,9 @@ function AppWorkspaceContent() {
           completedHiddenCount={completedHiddenCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          suggestionFlights={operationalSearchFlights}
+          suggestionFlights={allFlights}
           counts={counts}
-          totalUnfilteredCount={operationalSearchFlights.length}
+          totalUnfilteredCount={allFlights.length}
           compact
         />
       )}
