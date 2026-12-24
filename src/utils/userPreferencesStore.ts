@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import type { DesignStudioTheme } from '../types/designStudio';
+import { DEFAULT_DESIGN_THEME_ID } from '../services/designStudioService';
 
 export type UserTheme = 'dxb-light' | 'dxb-dark';
 export type AppTheme = UserTheme;
@@ -123,7 +124,9 @@ export function createDefaultUserPreferences(userId: string): UserPreferences {
       fontFamily: 'jakarta',
       density: 'comfortable',
     },
-    workspacePreferences: {},
+    workspacePreferences: {
+      activeDesignThemeId: DEFAULT_DESIGN_THEME_ID,
+    },
   };
 }
 
@@ -138,9 +141,15 @@ function sanitizePreferencesRecord(userId: string, raw: any): UserPreferences {
       ...defaults.layoutPreferences,
       ...(raw.layoutPreferences && typeof raw.layoutPreferences === 'object' ? raw.layoutPreferences : {}),
     },
-    workspacePreferences: {
-      ...(raw.workspacePreferences && typeof raw.workspacePreferences === 'object' ? raw.workspacePreferences : {}),
-    },
+    workspacePreferences: (() => {
+      const ws: Record<string, any> = {
+        ...(raw.workspacePreferences && typeof raw.workspacePreferences === 'object' ? raw.workspacePreferences : {}),
+      };
+      if (!ws.baseThemeExplicit && (ws.activeDesignThemeId === null || ws.activeDesignThemeId === undefined)) {
+        ws.activeDesignThemeId = DEFAULT_DESIGN_THEME_ID;
+      }
+      return ws;
+    })(),
   };
 }
 

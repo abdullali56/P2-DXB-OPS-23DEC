@@ -188,12 +188,12 @@ export const ACTION_PLAN_COLUMNS: readonly ActionPlanColumnContract[] = [
 
 // Header group bands: each band spans its columns in order, so the table reads in blocks
 // (arrival, departure, cabin split, connection, handling, follow-up) instead of one long run.
-export const ACTION_PLAN_GROUPS: readonly { label: string; keys: readonly string[] }[] = [
-  { label: 'Flight', keys: ['inboundFlt', 'origin', 'outboundFlt', 'destination'] },
-  { label: 'Cabin split', keys: ['classF', 'classJ', 'classW', 'classY', 'bags'] },
-  { label: 'Connection', keys: ['connTime', 'status'] },
-  { label: 'Handling actions', keys: ['hccAction', 'hccRemarks', 'tccAction', 'tccRemarks'] },
-  { label: 'Follow-up', keys: ['remarks', 'followBy'] },
+export const ACTION_PLAN_GROUPS: readonly { label: string; keys: readonly string[]; bandClass: string }[] = [
+  { label: 'Flight', keys: ['inboundFlt', 'origin', 'outboundFlt', 'destination'], bandClass: 'bg-emerald-500/10 text-emerald-300 !border-b-2 !border-emerald-500/40' },
+  { label: 'Cabin split', keys: ['classF', 'classJ', 'classW', 'classY', 'bags'], bandClass: 'bg-sky-500/10 text-sky-300 !border-b-2 !border-sky-500/40' },
+  { label: 'Connection', keys: ['connTime', 'status'], bandClass: 'bg-amber-500/10 text-amber-300 !border-b-2 !border-amber-500/40' },
+  { label: 'Handling actions', keys: ['hccAction', 'hccRemarks', 'tccAction', 'tccRemarks'], bandClass: 'bg-violet-500/10 text-violet-300 !border-b-2 !border-violet-500/40' },
+  { label: 'Follow-up', keys: ['remarks', 'followBy'], bandClass: 'bg-rose-500/10 text-rose-300 !border-b-2 !border-rose-500/40' },
 ];
 
 const ACTION_PLAN_GROUP_START_KEYS = new Set(ACTION_PLAN_GROUPS.map((group) => group.keys[0]));
@@ -262,7 +262,6 @@ const ACTION_PLAN_STICKY_CSS = `
     background-color: var(--theme-toolbar);
   }
   [data-action-plan-sticky-stage] thead th {
-    background-color: var(--theme-toolbar);
     background-clip: padding-box;
     opacity: 1;
     backdrop-filter: none;
@@ -313,19 +312,17 @@ const ACTION_PLAN_STICKY_CSS = `
     background-image: none;
   }
   [data-action-plan-sticky-stage] thead tr[data-action-plan-group-band] th {
-    height: 22px;
-    padding: 2px 10px;
-    background-color: var(--theme-toolbar);
-    border-bottom: 1px solid var(--theme-border);
+    height: 26px;
+    padding: 4px 10px;
     border-left: 1px solid var(--theme-border);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 8.5px;
-    font-weight: 800;
-    letter-spacing: 0.13em;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-align: left;
     white-space: nowrap;
-    color: var(--theme-text-secondary);
+    z-index: 40;
   }
   [data-action-plan-sticky-stage] thead tr[data-action-plan-group-band] th:first-child {
     border-left: 0;
@@ -353,11 +350,11 @@ const ACTION_PLAN_COLUMN_FILTERS: Record<
   string,
   { field: keyof ActionPlanColumnFilters; shortLabel: string; placeholder: string; ariaLabel: string }
 > = {
-  inboundFlt: { field: 'inboundFlight', shortLabel: 'IN', placeholder: '220', ariaLabel: 'Filter inbound flight' },
-  origin: { field: 'origin', shortLabel: 'ORG', placeholder: 'ORD', ariaLabel: 'Filter origin' },
-  outboundFlt: { field: 'outboundFlight', shortLabel: 'OUT', placeholder: '542', ariaLabel: 'Filter outbound flight' },
-  destination: { field: 'destination', shortLabel: 'DST', placeholder: 'MAA', ariaLabel: 'Filter destination' },
-  followBy: { field: 'followUpBy', shortLabel: 'BY', placeholder: 'KHAN', ariaLabel: 'Filter follow-up assignee' },
+  inboundFlt: { field: 'inboundFlight', shortLabel: 'IN', placeholder: '', ariaLabel: 'Filter inbound flight' },
+  origin: { field: 'origin', shortLabel: 'ORG', placeholder: '', ariaLabel: 'Filter origin' },
+  outboundFlt: { field: 'outboundFlight', shortLabel: 'OUT', placeholder: '', ariaLabel: 'Filter outbound flight' },
+  destination: { field: 'destination', shortLabel: 'DST', placeholder: '', ariaLabel: 'Filter destination' },
+  followBy: { field: 'followUpBy', shortLabel: 'BY', placeholder: '', ariaLabel: 'Filter follow-up assignee' },
 };
 
 export const ACTION_PLAN_TABLE_MIN_WIDTH = 1592;
@@ -412,6 +409,13 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
   const isCompleted =
     matchedConn?.lifecycleStatus === 'COMPLETED' ||
     enriched?.lifecycleStatus === 'COMPLETED';
+  // Desktop table keyboards use Enter as the done key: leave the field so the shared save handler runs.
+  const commitOnEnter = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      event.currentTarget.blur();
+    }
+  };
   const isArrivalArrived = enriched
     ? enriched.isArrivalCompleted
     : matchedConn?.isArrivalArrived;
@@ -624,6 +628,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
           defaultValue={plan.hccAction || ''}
           aria-label={`HCC Action for ${plan.inboundFlight} to ${plan.outboundFlight}`}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={commitOnEnter}
           onBlur={(event) => onEditField(plan.id, 'hccAction', event.currentTarget.value)}
           className="w-full min-w-0 rounded px-1 py-1 bg-transparent text-[11px] font-mono text-[var(--theme-text)] outline-none focus:bg-[var(--theme-card-secondary)] focus:ring-1 focus:ring-amber-500"
         />
@@ -635,6 +640,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
           defaultValue={plan.hccRemarks || ''}
           aria-label={`HCC Remarks for ${plan.inboundFlight} to ${plan.outboundFlight}`}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={commitOnEnter}
           onBlur={(event) => onEditField(plan.id, 'hccRemarks', event.currentTarget.value)}
           className="w-full min-w-0 rounded px-1 py-1 bg-transparent text-[11px] font-mono text-[var(--theme-text)] outline-none focus:bg-[var(--theme-card-secondary)] focus:ring-1 focus:ring-amber-500"
         />
@@ -646,6 +652,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
           defaultValue={plan.tccAction || ''}
           aria-label={`TCC Action for ${plan.inboundFlight} to ${plan.outboundFlight}`}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={commitOnEnter}
           onBlur={(event) => onEditField(plan.id, 'tccAction', event.currentTarget.value)}
           className="w-full min-w-0 rounded px-1 py-1 bg-transparent text-[11px] font-mono text-[var(--theme-text)] outline-none focus:bg-[var(--theme-card-secondary)] focus:ring-1 focus:ring-amber-500"
         />
@@ -657,6 +664,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
           defaultValue={plan.tccRemarks || ''}
           aria-label={`TCC Remarks for ${plan.inboundFlight} to ${plan.outboundFlight}`}
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={commitOnEnter}
           onBlur={(event) => onEditField(plan.id, 'tccRemarks', event.currentTarget.value)}
           className="w-full min-w-0 rounded px-1 py-1 bg-transparent text-[11px] font-mono text-[var(--theme-text)] outline-none focus:bg-[var(--theme-card-secondary)] focus:ring-1 focus:ring-amber-500"
         />
@@ -706,6 +714,7 @@ const ActionPlanTableRowBase: React.FC<ActionPlanTableRowProps> = ({
             aria-label={`Follow Up By for ${plan.inboundFlight} to ${plan.outboundFlight}`}
             title="Enter your name to self-assign, or enter another staff member. Saved for all users."
             onClick={(event) => event.stopPropagation()}
+            onKeyDown={commitOnEnter}
             onBlur={(event) => onEditField(plan.id, 'staffAssigned', event.currentTarget.value)}
             className="w-full min-w-0 rounded px-1 py-1 bg-transparent text-[10px] font-mono text-[var(--theme-text)] placeholder:text-transparent focus:placeholder:text-[var(--theme-text-secondary)] outline-none focus:bg-[var(--theme-card-secondary)] focus:ring-1 focus:ring-amber-500"
           />
@@ -1098,6 +1107,9 @@ interface ActionPlanGridProps {
   columnFilters: ActionPlanColumnFilters;
   connectionRecordMap: Map<string, CentralConnectionRecord>;
   groupByInboundFlight: boolean;
+  connectionLifecycleTab: 'ACTIVE' | 'COMPLETED' | 'ALL';
+  setConnectionLifecycleTab: (tab: 'ACTIVE' | 'COMPLETED' | 'ALL') => void;
+    lifecycleTabCounts: Record<'ACTIVE' | 'COMPLETED' | 'ALL', number>;
   isLight?: boolean;
   highlightedPlanIds?: Set<string>;
   routingVersion?: string;
@@ -1112,6 +1124,9 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
   columnFilters,
   connectionRecordMap,
   groupByInboundFlight,
+  connectionLifecycleTab,
+  setConnectionLifecycleTab,
+  lifecycleTabCounts,
   isLight = false,
   highlightedPlanIds,
   routingVersion,
@@ -1225,6 +1240,39 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
   if (isPhoneLayout) {
     return (
       <div className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-2xl overflow-hidden shadow-2xl">
+        <div className="flex flex-wrap items-center gap-1.5 p-2 border-b border-[var(--theme-border)]">
+          {[
+            { id: 'ACTIVE', label: 'ACTIVE', desc: 'Active in flight progress (Arrival or Departure pending)' },
+            { id: 'COMPLETED', label: 'COMPLETED', desc: 'Completed (Arrival arrived AND Departure departed)' },
+            { id: 'ALL', label: 'ALL', desc: 'All imported Action Plan records' },
+          ].map((tab) => {
+            const count = lifecycleTabCounts[tab.id as 'ACTIVE' | 'COMPLETED' | 'ALL'];
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setConnectionLifecycleTab(tab.id as any)}
+                className={`px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                  connectionLifecycleTab === tab.id
+                    ? 'bg-amber-500 text-[var(--theme-on-warning)] border-amber-400 shadow-md font-extrabold'
+                    : 'bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-[var(--theme-border)]/80 hover:bg-[var(--theme-card-secondary)]'
+                }`}
+                title={tab.desc}
+              >
+                <span>[{tab.label}]</span>
+                <span
+                  className={`px-1 py-0.2 rounded-full text-[9px] font-black ${
+                    connectionLifecycleTab === tab.id
+                      ? 'bg-[var(--theme-bg)] text-amber-300'
+                      : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)]'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
         <div
           className="max-h-[62vh] overflow-y-auto p-2 space-y-2"
           data-action-plan-mobile="true"
@@ -1281,8 +1329,50 @@ const ActionPlanGrid: React.FC<ActionPlanGridProps> = React.memo(({
             {!isPhoneLayout && (
               <tr data-action-plan-group-band="true" className="bg-[var(--theme-toolbar)]">
                 {ACTION_PLAN_GROUPS.map((group) => (
-                  <th key={group.label} colSpan={group.keys.length} scope="colgroup">
-                    {group.label}
+                  <th
+                    key={group.label}
+                    colSpan={group.keys.length}
+                    scope="colgroup"
+                    className={`box-border py-1.5 px-3 text-[11px] font-mono font-extrabold uppercase tracking-widest whitespace-nowrap ${group.bandClass}`}
+                  >
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span>{group.label}</span>
+                      {group.label === 'Flight' && (
+                        <div className="flex flex-wrap items-center gap-1.5 ml-2">
+                          {[
+                            { id: 'ACTIVE', label: 'ACTIVE', desc: 'Active in flight progress (Arrival or Departure pending)' },
+                            { id: 'COMPLETED', label: 'COMPLETED', desc: 'Completed (Arrival arrived AND Departure departed)' },
+                            { id: 'ALL', label: 'ALL', desc: 'All imported Action Plan records' },
+                          ].map((tab) => {
+                            const count = lifecycleTabCounts[tab.id as 'ACTIVE' | 'COMPLETED' | 'ALL'];
+                            return (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setConnectionLifecycleTab(tab.id as any)}
+                                className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-bold transition-all cursor-pointer border flex items-center gap-1.5 ${
+                                  connectionLifecycleTab === tab.id
+                                    ? 'bg-amber-500 text-[var(--theme-on-warning)] border-amber-400 shadow-md font-extrabold'
+                                    : 'bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-[var(--theme-border)]/80 hover:bg-[var(--theme-card-secondary)]'
+                                }`}
+                                title={tab.desc}
+                              >
+                                <span>[{tab.label}]</span>
+                                <span
+                                  className={`px-1 py-0.2 rounded-full text-[9px] font-black ${
+                                    connectionLifecycleTab === tab.id
+                                      ? 'bg-[var(--theme-bg)] text-amber-300'
+                                      : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)]'
+                                  }`}
+                                >
+                                  {count}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                                            )}
+                    </div>
                   </th>
                 ))}
               </tr>
@@ -2846,47 +2936,7 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
         {/* SUBTAB 2: ACTION PLAN (PASSENGER SOURCE OF TRUTH) */}
         {activeSubTab === 'action_plan' && (
           <div className="space-y-4">
-            {/* Connection Lifecycle Tabs: [ ACTIVE ], [ COMPLETED ], [ ALL ] */}
-            <div className="flex flex-col gap-3 border-b border-[var(--theme-border)] pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-mono font-bold text-[var(--theme-text-secondary)] uppercase mr-2 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-amber-400" />
-                  Connection Lifecycle:
-                </span>
-                {[
-                  { id: 'ACTIVE', label: 'ACTIVE', desc: 'Active in flight progress (Arrival or Departure pending)' },
-                  { id: 'COMPLETED', label: 'COMPLETED', desc: 'Completed (Arrival arrived AND Departure departed)' },
-                  { id: 'ALL', label: 'ALL', desc: 'All imported Action Plan records' },
-                ].map((tab) => {
-                  const count = lifecycleTabCounts[tab.id as 'ACTIVE' | 'COMPLETED' | 'ALL'];
-
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setConnectionLifecycleTab(tab.id as any)}
-                      className={`px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer border flex items-center gap-2 ${
-                        connectionLifecycleTab === tab.id
-                          ? 'bg-amber-500 text-[var(--theme-on-warning)] border-amber-400 shadow-md font-extrabold'
-                          : 'bg-[var(--theme-card)] text-[var(--theme-text-secondary)] border-[var(--theme-border)]/80 hover:bg-[var(--theme-card-secondary)]'
-                      }`}
-                      title={tab.desc}
-                    >
-                      <span>[{tab.label}]</span>
-                      <span
-                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                          connectionLifecycleTab === tab.id
-                            ? 'bg-[var(--theme-bg)] text-amber-300'
-                            : 'bg-[var(--theme-card-secondary)] text-[var(--theme-text-secondary)]'
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
+                        <div className="flex flex-col gap-3 border-b border-[var(--theme-border)] pb-3">
               <div className="flex flex-wrap items-center gap-2 w-full" data-action-plan-actions>
                 <button
                   type="button"
@@ -2905,76 +2955,10 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
                   <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
                   <span>Recalculate Lifecycle</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsReplaceMode(true);
-                    setIsImportModalOpen(true);
-                    setSearchQuery('');
-                    setConnectionStatusFilter('ALL');
-                    setImportNotification({ message: 'Replace Mode Active: newly imported Action Plan will overwrite existing records.', type: 'info' });
-                    setTiResult(null);
-                    setActiveReport(null);
-                  }}
-                  className="justify-center px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text)] font-black font-mono text-[11px] transition-all flex items-center gap-2 whitespace-nowrap border border-[var(--theme-border)] hover:border-sky-500/50 cursor-pointer group"
-                >
-                  <RefreshCw className="w-4 h-4 text-sky-400 group-hover:rotate-180 transition-transform duration-500" />
-                  <div className="flex flex-col items-start leading-none">
-                    <span>REPLACE CURRENT</span>
-                    <span className="text-[9px] opacity-60 font-bold uppercase mt-0.5">Action Plan</span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled={isActionPlanSaving}
-                  data-clear-current-state={canClearCurrent ? 'unlocked' : 'locked'}
-                  onClick={() => {
-                    if (!canClearCurrent) {
-                      setIsClearAdminModalOpen(true);
-                      return;
-                    }
-                    void handleClearCurrentActionPlan();
-                  }}
-                  title={
-                    canClearCurrent
-                      ? 'Clear the current Action Plan for all users'
-                      : 'Locked. Clear is available 16:00-17:00 and 04:00-05:00 GST. Admin can unlock at any time.'
-                  }
-                  className="justify-center px-3 py-1.5 rounded-lg bg-rose-900/40 hover:bg-rose-900 disabled:opacity-50 text-rose-100 font-black font-mono text-[11px] transition-all flex items-center gap-2 whitespace-nowrap border border-rose-900/60 hover:border-rose-500 cursor-pointer group"
-                >
-                  {canClearCurrent ? (
-                    <Trash2 className="w-4 h-4 text-rose-400 group-hover:scale-110 transition-transform" />
-                  ) : (
-                    <Lock className="w-4 h-4 text-rose-300" />
-                  )}
-                  <div className="flex flex-col items-start leading-none">
-                    <span>
-                      {isActionPlanSaving
-                        ? 'SAVING...'
-                        : canClearCurrent
-                          ? 'CLEAR CURRENT'
-                          : 'CLEAR CURRENT (LOCKED)'}
-                    </span>
-                    <span className="text-[9px] opacity-60 font-bold uppercase mt-0.5">
-                      {canClearCurrent ? 'Action Plan' : 'Admin Unlock 16-17 / 04-05 GST'}
-                    </span>
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsReplaceMode(false);
-                    setIsImportModalOpen(true);
-                  }}
-                  className="justify-center px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] font-bold font-mono text-[11px] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload / Import</span>
-                </button>
               </div>
             </div>
 
-            <div className="w-full p-2.5 sm:p-3 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] grid grid-cols-2 sm:grid-cols-1 xl:grid-cols-5 gap-2 sm:gap-4 items-start scroll-mt-20" data-action-plan-filters>
+            <div className="w-full p-2 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] grid grid-cols-2 sm:grid-cols-1 xl:grid-cols-5 gap-1.5 sm:gap-2 items-start scroll-mt-20" data-action-plan-filters>
               <div className="xl:col-span-3 min-w-0">
                 {isPhoneLayout ? (
                   /* Phone: two compact drop-down lists replace the box grids. */
@@ -3083,27 +3067,96 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
             {/* Filter and Action Bar */}
             <div className="p-3 sm:p-3.5 rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex flex-col gap-2.5">
               <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
-              {/* Search */}
-              <div className="relative w-full xl:flex-1 min-w-0">
-                <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-2" />
+                            {/* Search */}
+              <div className="relative w-full xl:flex-1 min-w-0 group">
+                <Search className="w-4 h-4 text-[var(--theme-text-secondary)] absolute left-3 top-1/2 -translate-y-1/2 transition-colors group-focus-within:text-amber-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Inbound, Outbound, Dest, Gate..."
-                  className="w-full pl-9 pr-3 py-1.5 bg-[var(--theme-card)] border border-[var(--theme-border)]/80 rounded-xl text-xs text-[var(--theme-text)] placeholder-slate-500 font-mono focus:outline-none focus:border-amber-500"
+                  placeholder="Search inbound, outbound, dest, gate..."
+                  className="w-full pl-9 pr-9 py-2 bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-xl text-xs text-[var(--theme-text)] placeholder-[var(--theme-text-secondary)] font-mono focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/40 transition-all"
                 />
-                {searchQuery && (
+                                {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-2 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] transition-colors"
+                    aria-label="Clear search"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
 
-
+              {/* Action buttons: Replace, Clear, Upload/Import */}
+              <div className="flex flex-wrap items-center gap-2 w-full" data-action-plan-actions>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsReplaceMode(true);
+                    setIsImportModalOpen(true);
+                    setSearchQuery('');
+                    setConnectionStatusFilter('ALL');
+                    setImportNotification({ message: 'Replace Mode Active: newly imported Action Plan will overwrite existing records.', type: 'info' });
+                    setTiResult(null);
+                    setActiveReport(null);
+                  }}
+                  className="justify-center px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text)] font-black font-mono text-[11px] transition-all flex items-center gap-2 whitespace-nowrap border border-[var(--theme-border)] hover:border-sky-500/50 cursor-pointer group"
+                >
+                  <RefreshCw className="w-4 h-4 text-sky-400 group-hover:rotate-180 transition-transform duration-500" />
+                  <div className="flex flex-col items-start leading-none">
+                    <span>REPLACE CURRENT</span>
+                    <span className="text-[9px] opacity-60 font-bold uppercase mt-0.5">Action Plan</span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  disabled={isActionPlanSaving}
+                  data-clear-current-state={canClearCurrent ? 'unlocked' : 'locked'}
+                  onClick={() => {
+                    if (!canClearCurrent) {
+                      setIsClearAdminModalOpen(true);
+                      return;
+                    }
+                    void handleClearCurrentActionPlan();
+                  }}
+                  title={
+                    canClearCurrent
+                      ? 'Clear the current Action Plan for all users'
+                      : 'Locked. Clear is available 16:00-17:00 and 04:00-05:00 GST. Admin can unlock at any time.'
+                  }
+                  className="justify-center px-3 py-1.5 rounded-lg bg-rose-900/40 hover:bg-rose-900 disabled:opacity-50 text-rose-100 font-black font-mono text-[11px] transition-all flex items-center gap-2 whitespace-nowrap border border-rose-900/60 hover:border-rose-500 cursor-pointer group"
+                >
+                  {canClearCurrent ? (
+                    <Trash2 className="w-4 h-4 text-rose-400 group-hover:scale-110 transition-transform" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-rose-300" />
+                  )}
+                  <div className="flex flex-col items-start leading-none">
+                    <span>
+                      {isActionPlanSaving
+                        ? 'SAVING...'
+                        : canClearCurrent
+                          ? 'CLEAR CURRENT'
+                          : 'CLEAR CURRENT (LOCKED)'}
+                    </span>
+                    <span className="text-[9px] opacity-60 font-bold uppercase mt-0.5">
+                      {canClearCurrent ? 'Action Plan' : 'Admin Unlock 16-17 / 04-05 GST'}
+                    </span>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsReplaceMode(false);
+                    setIsImportModalOpen(true);
+                  }}
+                  className="justify-center px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[var(--theme-on-warning)] font-bold font-mono text-[11px] transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload / Import</span>
+                </button>
+              </div>
 
               </div>
 
@@ -3201,10 +3254,13 @@ export const OperationsFollowUpCenter: React.FC<OperationsFollowUpCenterProps> =
               columnFilters={columnFilters}
               connectionRecordMap={connectionRecordMap}
               groupByInboundFlight={groupByInboundFlight}
+              connectionLifecycleTab={connectionLifecycleTab}
+              setConnectionLifecycleTab={setConnectionLifecycleTab}
+              lifecycleTabCounts={lifecycleTabCounts}
               isLight={isLight}
               highlightedPlanIds={highlightedActionPlanIds}
               routingVersion={routingVersion}
-              onColumnFilterChange={handleColumnFilterChange}
+                            onColumnFilterChange={handleColumnFilterChange}
               onInspectPlan={setInspectedActionPlan}
               onEditField={handleActionPlanTextFieldEdit}
               onViewSourceAudit={standaloneActionPlan ? undefined : handleViewSourceAudit}

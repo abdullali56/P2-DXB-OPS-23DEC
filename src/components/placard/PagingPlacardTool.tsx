@@ -435,13 +435,19 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
     }
   }, [serializedActiveFlights]);
 
-  // Check if current form has data
+  // Check if current form has data. The default placeholder inbound (EK0184)
+  // and an empty default type must not count as user data.
   const isFormDirty = useCallback((): boolean => {
     const s = activeState || createDefaultFormState();
-    if (s.inboundFlight?.trim()) return true;
+    const inbound = (s.inboundFlight || '').trim().toUpperCase();
+    if (inbound && inbound !== 'EK0184') return true;
     if (s.remarks?.trim()) return true;
     if (s.notes?.trim()) return true;
     if (s.passengerName?.trim()) return true;
+    if (s.passengerTitle?.trim()) return true;
+    const headerTitle = (s.headerTitle || '').trim().toUpperCase();
+    const placardType = (s.placardType || 'CONNECTIONS').trim().toUpperCase();
+    if (headerTitle && headerTitle !== placardType) return true;
     const isMisconnect = s.placardType === 'MISCONNECT';
     const flts = Array.isArray(s.flights) ? s.flights : [];
     return flts.some(
@@ -704,49 +710,43 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
 
     return (
       <div className="h-full overflow-y-auto bg-[var(--theme-bg)] text-[var(--theme-text)] flex flex-col items-center select-none w-full" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
-          {/* Responsive Preview Controls Bar */}
-          <div className="placard-card-container w-full max-w-4xl flex flex-col gap-2 mb-3 bg-[var(--theme-card)] border border-[var(--theme-border)] text-[var(--theme-text)] rounded-xl p-2.5 shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out">
-            <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-mono">
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsPreviewVisible(true);
-                    setMobileTab('preview');
-                    setIsEnlargedPreview(true);
-                  }}
-                  className="placard-interactive font-bold text-amber-500 hover:text-amber-400 uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-all duration-200 ease-in-out hover:scale-105"
-                  title="Open Full-Screen Live Placard Preview"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  Live Placard Preview
+          {/* Compact Preview Bar: title, page selector and hide button in one line */}
+          <div className="w-full max-w-4xl flex items-center gap-1.5 flex-wrap mb-1.5 px-2 py-1 text-[10px] font-mono text-[var(--theme-text)]">
+            <button
+              type="button"
+              onClick={() => {
+                setIsPreviewVisible(true);
+                setMobileTab('preview');
+                setIsEnlargedPreview(true);
+              }}
+              className="placard-interactive font-bold text-amber-500 hover:text-amber-400 uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+              title="Open Full-Screen Live Placard Preview"
+            >
+              <FileText className="w-3 h-3" />
+              Live Preview
+            </button>
+            <span className="text-[10px] text-[var(--theme-text-secondary)] font-sans">
+              ({totalFlights} dest · P{activePageNum})
+            </span>
+
+            {/* Page Selector */}
+            {assignedPageNumbers.length > 1 && (
+              <div className="flex items-center gap-0.5 bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] px-1 py-0.5 rounded-md">
+                <button type="button" onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))} disabled={safePageIndex <= 0} className="placard-interactive p-0.5 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-30 cursor-pointer" title="Previous Page" aria-label="Previous Page">
+                  <ChevronLeft className="w-3 h-3" />
                 </button>
-                <span className="text-[11px] text-[var(--theme-text-secondary)] font-sans">
-                  ({totalFlights} destination{totalFlights !== 1 ? 's' : ''} · P{activePageNum})
-                </span>
-              </div>
-              
-              {/* Page Selector */}
-              {assignedPageNumbers.length > 1 && (
-                <div className="placard-card-container flex items-center gap-1.5 bg-[var(--theme-card-secondary)] border-[var(--theme-border)] px-2 py-1 rounded-lg border shadow-lg transition-all duration-200 ease-in-out">
-                  <button type="button" onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))} disabled={safePageIndex <= 0} className="placard-interactive p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-30 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer" title="Previous Page">
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="text-xs font-mono font-bold text-amber-500 px-1">P{activePageNum} (Page {safePageIndex + 1} of {totalPages})</span>
-                  <button type="button" onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))} disabled={safePageIndex >= totalPages - 1} className="placard-interactive p-1 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-30 transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer" title="Next Page">
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-              
-              {/* Collapse Preview Button */}
-              <div className="flex items-center gap-1.5 ml-auto">
-                <button type="button" onClick={() => setIsPreviewVisible(false)} className="placard-interactive flex items-center gap-1 px-2.5 py-1 bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] border rounded text-xs font-bold shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out hover:scale-105 cursor-pointer" title="Hide Preview Panel (Form Only Mode)">
-                  <EyeOff className="w-3 h-3 text-cyan-400" />
-                  <span className="hidden sm:inline">Hide Preview</span>
+                <span className="text-[10px] font-mono font-bold text-amber-500 px-0.5">P{activePageNum} / {totalPages}</span>
+                <button type="button" onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))} disabled={safePageIndex >= totalPages - 1} className="placard-interactive p-0.5 rounded text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-hover)] disabled:opacity-30 cursor-pointer" title="Next Page" aria-label="Next Page">
+                  <ChevronRight className="w-3 h-3" />
                 </button>
               </div>
-            </div>
+            )}
+
+            {/* Collapse Preview Button */}
+            <button type="button" onClick={() => setIsPreviewVisible(false)} className="placard-interactive ml-auto flex items-center gap-1 px-1.5 py-0.5 bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] border border-[var(--theme-border)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] rounded text-[10px] font-bold cursor-pointer" title="Hide Preview Panel (Form Only Mode)">
+              <EyeOff className="w-3 h-3 text-cyan-400" />
+              <span>Hide Preview</span>
+            </button>
           </div>
 
           {/* Live Placard Sheet Preview */}
@@ -801,9 +801,9 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
       )}
 
       {isWindowMaximized && (
-        <div className="flex flex-col bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] shrink-0 text-xs font-mono select-none overflow-hidden">
-          {/* Row 1: Styling & Positioning Controls (FLT Scale | DEST Scale | Form Left | Portrait | Print Notes On Back Side | Preview) */}
-          <div className="flex items-center gap-4 px-3 py-2 border-b border-[var(--theme-border)]/50 flex-nowrap overflow-x-auto no-scrollbar">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] shrink-0 text-xs font-mono select-none px-2 py-1.5">
+          {/* Compact toolbar. Tabs, scales, layout toggles, actions and Print share one wrapping row set. */}
+          <div className="contents">
             {/* Panel Tabs Switcher */}
             <div className="flex items-center gap-1 bg-[var(--theme-card-secondary)] p-1 rounded-xl border border-[var(--theme-border)] shrink-0">
               <button
@@ -834,7 +834,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                 }`}
               >
                 <Settings className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Settings & Positioning</span>
+                <span>Settings</span>
               </button>
             </div>
 
@@ -939,7 +939,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* Layout Toggles Group */}
-            <div className="flex items-center gap-1.5 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
               <button
                 type="button"
                 onClick={handleSwapPanels}
@@ -995,21 +995,20 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
           </div>
 
-          {/* Row 2: Action Row (Settings Modal | Clear | Preview | Print) */}
-          <div className="flex items-center justify-between gap-4 px-3 py-2 flex-nowrap overflow-x-auto no-scrollbar">
-            <div className="flex items-center gap-2">
+          <div className="contents">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setIsSettingsModalOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-cyan-500 border border-cyan-500/40 font-bold transition-all shadow-sm whitespace-nowrap"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-cyan-500 border border-cyan-500/40 text-[11px] font-bold transition-all shadow-sm whitespace-nowrap"
               >
                 <Settings className="w-3.5 h-3.5 text-cyan-500" />
-                <span>Settings Modal</span>
+                <span>Full Settings</span>
               </button>
               <button
                 type="button"
                 onClick={handleClearClick}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)] font-bold transition-colors whitespace-nowrap"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)] text-[11px] font-bold transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Clear</span>
@@ -1017,20 +1016,20 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               <button
                 type="button"
                 onClick={() => setIsPreviewVisible((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-bold transition-all whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all whitespace-nowrap ${
                   isPreviewVisible
                     ? 'bg-cyan-500/15 text-cyan-500 border-cyan-500/50 hover:bg-cyan-500/25'
-                    : 'bg-cyan-600 text-[var(--theme-on-accent)] border-cyan-400/60 animate-pulse'
+                    : 'bg-cyan-600 text-[var(--theme-on-accent)] border-cyan-400/60'
                 }`}
               >
                 {isPreviewVisible ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                <span>{isPreviewVisible ? 'Hide Preview' : '👁 Show Preview'}</span>
+                <span>{isPreviewVisible ? 'Hide Preview' : 'Show Preview'}</span>
               </button>
               {isPreviewVisible && (
                 <button
                   type="button"
                   onClick={() => setIsEnlargedPreview((prev) => !prev)}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)] font-bold transition-colors whitespace-nowrap"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] text-[var(--theme-text-secondary)] border border-[var(--theme-border)] text-[11px] font-bold transition-colors whitespace-nowrap"
                 >
                   {isEnlargedPreview ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
                   <span>{isEnlargedPreview ? 'Split' : 'Preview'}</span>
@@ -1039,8 +1038,8 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* Flight Content Alignment Controls */}
-            <div className="flex items-center gap-1 bg-[var(--theme-card-secondary)] p-1 rounded-lg border border-[var(--theme-border)] shrink-0">
-              <span className="text-[10px] text-[var(--theme-text-secondary)] font-bold uppercase px-2 whitespace-nowrap">Alignment:</span>
+            <div className="flex items-center gap-0.5 bg-[var(--theme-card-secondary)] p-0.5 rounded-lg border border-[var(--theme-border)] shrink-0">
+              <span className="text-[10px] text-[var(--theme-text-secondary)] font-bold uppercase px-1.5 whitespace-nowrap">Align:</span>
               <button
                 type="button"
                 onClick={() => {
@@ -1048,7 +1047,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                   setStylingSettings(updated);
                   WorkspaceSettingsService.savePlacardStyling(updated);
                 }}
-                className={`px-3 py-1 rounded font-mono text-[10px] font-bold flex items-center gap-1.5 transition-colors ${
+                className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 transition-colors ${
                   stylingSettings.contentAlignment === 'left'
                     ? 'bg-cyan-600 text-[var(--theme-on-accent)] font-black'
                     : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -1064,7 +1063,7 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
                   setStylingSettings(updated);
                   WorkspaceSettingsService.savePlacardStyling(updated);
                 }}
-                className={`px-3 py-1 rounded font-mono text-[10px] font-bold flex items-center gap-1.5 transition-colors ${
+                className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold flex items-center gap-1 transition-colors ${
                   stylingSettings.contentAlignment === 'center'
                     ? 'bg-cyan-600 text-[var(--theme-on-accent)] font-black'
                     : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)]'
@@ -1078,85 +1077,10 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-2 px-6 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-[var(--theme-on-warning)] font-black shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-orange-500 transition-all ml-auto whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-[var(--theme-on-warning)] text-[11px] font-black shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-orange-500 transition-all ml-auto whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               <span>Print ({totalPages} {totalPages === 1 ? 'Page' : 'Pages'})</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 3. PREVIEW COLLAPSE MODE: Compact Preview Header when preview is collapsed */}
-      {!isPreviewVisible && isWindowMaximized && (
-        <div className="w-full bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] px-3.5 py-2 flex items-center justify-between flex-wrap gap-2 text-xs font-mono shrink-0 shadow-lg">
-          {/* PREVIEW: PAGE X / Y */}
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-amber-500" />
-              PREVIEW: PAGE {currentPage} / {totalPages}
-            </span>
-            <span className="text-[11px] text-[var(--theme-text-secondary)] font-sans hidden sm:inline">
-              ({totalFlights} destination{totalFlights !== 1 ? 's' : ''} · {totalPages} page{totalPages > 1 ? 's' : ''})
-            </span>
-          </div>
-
-          {/* Navigation Controls: [Prev] [Current Page] [Next] and 👁 Show Preview */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
-                className="px-2.5 py-1 bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] disabled:opacity-40 disabled:pointer-events-none rounded text-[var(--theme-text)] text-xs font-bold transition-colors cursor-pointer"
-                title="Previous Page"
-              >
-                ◀ Prev
-              </button>
-
-              {/* Direct Current Page Buttons */}
-              <div className="flex items-center gap-1">
-                {Array.from({ length: totalPages }).map((_, idx) => {
-                  const pNum = idx + 1;
-                  const isCurrent = currentPage === pNum;
-                  return (
-                    <button
-                      key={pNum}
-                      type="button"
-                      onClick={() => setCurrentPage(pNum)}
-                      className={`min-w-[28px] h-7 px-1.5 rounded font-mono font-bold text-xs transition-all cursor-pointer ${
-                        isCurrent
-                          ? 'bg-amber-500 text-[var(--theme-on-warning)] font-black shadow-sm ring-1 ring-amber-400'
-                          : 'bg-[var(--theme-card)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text)] hover:bg-[var(--theme-card-secondary)] border border-[var(--theme-border)]'
-                      }`}
-                      title={`Go to Page ${pNum}`}
-                    >
-                      {pNum}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
-                className="px-2.5 py-1 bg-[var(--theme-card-secondary)] hover:bg-[var(--theme-hover)] disabled:opacity-40 disabled:pointer-events-none rounded text-[var(--theme-text)] text-xs font-bold transition-colors cursor-pointer"
-                title="Next Page"
-              >
-                Next ▶
-              </button>
-            </div>
-
-            {/* 👁 Show Preview button to restore preview panel */}
-            <button
-              type="button"
-              onClick={() => setIsPreviewVisible(true)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-[var(--theme-on-accent)] font-mono font-bold text-xs transition-all shadow-md cursor-pointer border border-cyan-400/50 hover:border-cyan-300"
-              title="Restore Live Preview Panel"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>👁 Show Preview</span>
             </button>
           </div>
         </div>

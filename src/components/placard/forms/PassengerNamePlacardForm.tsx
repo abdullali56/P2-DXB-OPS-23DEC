@@ -417,8 +417,9 @@ export const PassengerNamePlacardForm: React.FC<PassengerNamePlacardFormProps> =
               <label className="block text-[10px] font-mono text-[var(--theme-text-secondary)] mb-0.5">Gate</label>
               <input
                 type="text"
+                maxLength={4}
                 value={flight.gate}
-                onChange={(e) => updateFlightField('gate', e.target.value)}
+                onChange={(e) => updateFlightField('gate', e.target.value.slice(0, 4))}
                 placeholder="e.g. A03"
                 className="w-full bg-[var(--theme-input)] border border-[var(--theme-border)] focus:border-cyan-500 rounded-lg px-2 py-1.5 text-[var(--theme-text)] font-mono text-xs uppercase focus:outline-none"
               />
