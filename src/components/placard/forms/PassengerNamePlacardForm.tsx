@@ -9,15 +9,20 @@ import { DestinationLookupService } from '../../../services/DestinationLookupSer
 import { FlightNormalizationLookupService } from '../../../services/FlightNormalizationLookupService';
 import { useGlobalLiveFlights } from '../../../utils/liveFlightsStore';
 import { ShieldCheck, RotateCw } from 'lucide-react';
+import { PlacardAreaTag } from '../PlacardGuide';
 
 interface PassengerNamePlacardFormProps {
   state: PlacardFormState;
   onChange: (newState: PlacardFormState) => void;
+  guideEnabled?: boolean;
+  activeGuideArea?: string | null;
 }
 
 export const PassengerNamePlacardForm: React.FC<PassengerNamePlacardFormProps> = ({
   state,
   onChange,
+  guideEnabled = false,
+  activeGuideArea = null,
 }) => {
   const globalLiveFlights = useGlobalLiveFlights();
   const [outboundError, setOutboundError] = React.useState<string | null>(null);
@@ -235,7 +240,17 @@ export const PassengerNamePlacardForm: React.FC<PassengerNamePlacardFormProps> =
   };
 
   return (
-    <div className="flex flex-col gap-4 p-4 text-[var(--theme-text)] text-xs font-sans overflow-y-auto">
+    <div
+      data-placard-area="passenger-form"
+      className="flex flex-col gap-4 p-4 text-[var(--theme-text)] text-xs font-sans overflow-y-auto"
+    >
+      <PlacardAreaTag
+        areaId="passenger-form"
+        mode="PASSENGER_NAME"
+        guideEnabled={guideEnabled}
+        active={activeGuideArea === 'passenger-form'}
+        className="self-start"
+      />
       {/* Privacy Notice Banner */}
       <div className="placard-card-container bg-emerald-500/10 border border-emerald-500/40 rounded-xl p-3 flex items-start gap-2.5 text-[var(--theme-text)] shadow-lg hover:shadow-xl transition-all duration-200 ease-in-out">
         <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />

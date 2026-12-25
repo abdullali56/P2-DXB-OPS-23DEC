@@ -13,6 +13,7 @@ export type AppTheme = UserTheme;
 export type AppFontFamily = 'jakarta' | 'inter' | 'space' | 'plex';
 export type AppDensity = 'compact' | 'comfortable' | 'spacious';
 export type AppAccentColor = 'amber' | 'emerald' | 'sky' | 'gold' | 'rose' | 'violet';
+export type PlacardExperienceMode = 'classic' | 'guided';
 
 export interface UserLayoutPreferences {
   accentColor?: AppAccentColor;
@@ -381,6 +382,42 @@ export const UserPreferencesStore = {
         workspacePreferences: {
           ...(current.workspacePreferences || {}),
           selectedArrivalAreas: cleanAreas,
+        },
+      },
+      userId
+    );
+  },
+
+  getPlacardExperienceMode: (userId?: string): PlacardExperienceMode => {
+    const prefs = UserPreferencesStore.getUserPreferences(userId);
+    return prefs.workspacePreferences?.placardExperienceMode === 'guided' ? 'guided' : 'classic';
+  },
+
+  setPlacardExperienceMode: (mode: PlacardExperienceMode, userId?: string): UserPreferences => {
+    const current = UserPreferencesStore.getUserPreferences(userId);
+    return UserPreferencesStore.updateUserPreferences(
+      {
+        workspacePreferences: {
+          ...(current.workspacePreferences || {}),
+          placardExperienceMode: mode === 'guided' ? 'guided' : 'classic',
+        },
+      },
+      userId
+    );
+  },
+
+  getPlacardGuideEnabled: (userId?: string): boolean => {
+    const prefs = UserPreferencesStore.getUserPreferences(userId);
+    return prefs.workspacePreferences?.placardGuideEnabled === true;
+  },
+
+  setPlacardGuideEnabled: (enabled: boolean, userId?: string): UserPreferences => {
+    const current = UserPreferencesStore.getUserPreferences(userId);
+    return UserPreferencesStore.updateUserPreferences(
+      {
+        workspacePreferences: {
+          ...(current.workspacePreferences || {}),
+          placardGuideEnabled: enabled === true,
         },
       },
       userId

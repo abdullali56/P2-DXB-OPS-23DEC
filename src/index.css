@@ -315,7 +315,7 @@ html[data-design-mode='true'] [data-design-selected='true']:not([data-design-stu
   .text-white,
   .text-slate-100,
   .text-slate-200
-):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-rose-500):not(.bg-rose-500 *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-red-600):not(.bg-red-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-cyan-600):not(.bg-cyan-600 *):not(.bg-sky-600):not(.bg-sky-600 *):not(.bg-pink-600):not(.bg-pink-600 *):not(.bg-purple-500):not(.bg-purple-500 *):not(.bg-purple-600):not(.bg-purple-600 *):not(.bg-amber-600):not(.bg-amber-600 *) {
+):not(.placard-print-sheet):not(.placard-print-sheet *):not(.bg-rose-500):not(.bg-rose-500 *):not(.bg-rose-600):not(.bg-rose-600 *):not(.bg-rose-700):not(.bg-rose-700 *):not(.bg-red-600):not(.bg-red-600 *):not(.bg-emerald-600):not(.bg-emerald-600 *):not(.bg-emerald-700):not(.bg-emerald-700 *):not(.bg-blue-600):not(.bg-blue-600 *):not(.bg-indigo-600):not(.bg-indigo-600 *):not(.bg-indigo-700):not(.bg-indigo-700 *):not(.bg-cyan-600):not(.bg-cyan-600 *):not(.bg-sky-600):not(.bg-sky-600 *):not(.bg-sky-700):not(.bg-sky-700 *):not(.bg-orange-700):not(.bg-orange-700 *):not(.bg-pink-600):not(.bg-pink-600 *):not(.bg-purple-500):not(.bg-purple-500 *):not(.bg-purple-600):not(.bg-purple-600 *):not(.bg-amber-600):not(.bg-amber-600 *) {
   color: var(--theme-text) !important;
 }
 

@@ -28,6 +28,7 @@ import { CentralConnectionRecord } from '../../../types/eccOperations';
 import { useGlobalLiveFlights } from '../../../utils/liveFlightsStore';
 import { useDXBTheme } from '../../../utils/themeSystem';
 import { AirlineCodeSelector } from '../AirlineCodeSelector';
+import { PlacardAreaTag } from '../PlacardGuide';
 import {
   validateCrossModuleFlightConsistency,
   CrossModuleFlightValidationReport,
@@ -63,6 +64,8 @@ interface PlacardGridTableFormProps {
   onArrangementSaved?: () => void;
   liveFlights?: DxbRawFlight[];
   isWindowMaximized?: boolean;
+  guideEnabled?: boolean;
+  activeGuideArea?: string | null;
 }
 
 /**
@@ -511,6 +514,8 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
   onArrangementSaved,
   liveFlights,
   isWindowMaximized,
+  guideEnabled = false,
+  activeGuideArea = null,
 }) => {
   const { isLight } = useDXBTheme();
   const isMisconnect = state.placardType === 'MISCONNECT';
@@ -2013,7 +2018,16 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
 
       {/* Sticky Operational Toolbar - Pinned at top while scrolling */}
       {isWindowMaximized && (
-        <div className="sticky top-0 z-30 bg-[var(--theme-toolbar)] backdrop-blur-md border-b border-[var(--theme-border)] px-2 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 shadow-sm shrink-0">
+        <div
+          data-placard-area="list-toolbar"
+          className="sticky top-0 z-30 bg-[var(--theme-toolbar)] backdrop-blur-md border-b border-[var(--theme-border)] px-2 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 shadow-sm shrink-0"
+        >
+          <PlacardAreaTag
+            areaId="list-toolbar"
+            mode="GRID_TABLE"
+            guideEnabled={guideEnabled}
+            active={activeGuideArea === 'list-toolbar'}
+          />
           <div className="flex items-center gap-2">
             {(() => {
               const flts = Array.isArray(state?.flights) ? state.flights : [];
@@ -2480,13 +2494,23 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
 
             {/* Flight cards with drag-and-drop reordering. Each card uses two lines so every field stays visible in the split form panel. */}
       <div className="placard-card-container bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-lg overflow-hidden shadow-sm">
-        <div className="overflow-x-auto scrollbar-thin [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-[var(--theme-bg)] [&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-amber-400">
+        <PlacardAreaTag
+          areaId="destination-table"
+          mode="GRID_TABLE"
+          guideEnabled={guideEnabled}
+          active={activeGuideArea === 'destination-table'}
+          className="m-1.5"
+        />
+        <div
+          data-placard-area="destination-table"
+          className="overflow-x-auto scrollbar-thin [&::-webkit-scrollbar]:h-2.5 [&::-webkit-scrollbar-track]:bg-[var(--theme-bg)] [&::-webkit-scrollbar-thumb]:bg-slate-500 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-amber-400"
+        >
           <div className="min-w-[400px] text-left">
             {/* Header: golden/amber background with dark text. Two label rows match the two-line flight cards (flight info left, destination right). */}
             <div className="bg-[#C59B27] text-[var(--theme-on-warning)] font-sans font-bold text-[10px] uppercase tracking-tight select-none">
-              <div className="px-1 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-                <div className="w-[52px] shrink-0 text-center leading-tight" title="Drag to reorder; row number and page assignment below">
-                  Drag / #
+              <div className="pl-[17px] pr-1 py-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+                <div className="w-6 shrink-0 text-center leading-tight text-[9px]" title="Drag to reorder flight rows">
+                  Drag
                 </div>
                 <div style={{ width: `${colFlightWidth}px` }} className="shrink-0 relative group">
                   <span className="truncate">Flight #</span>
@@ -2531,11 +2555,13 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                   Arrange
                 </div>
               </div>
-              <div className="px-1 py-1 border-t border-black/15">
+              <div className="pl-[17px] pr-1 py-1 border-t border-black/15">
                 Destination
               </div>
             </div>
 
+            {/* Each flight row and the inbound strip sit as separate cards on the page background. */}
+            <div className="flex flex-col gap-2 p-2 bg-[var(--theme-bg)]">
             {/* Flight cards */}
             {state.flights.map((flight, idx) => {
               const isBeingDragged = draggedIndex === idx;
@@ -2547,44 +2573,20 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                   onDragStart={(e) => handleDragStart(e, idx)}
                   onDragOver={handleDragOver}
                   onDrop={(e) => handleDrop(e, idx)}
-                  className={`border-b border-[var(--theme-border)] transition-colors flex flex-col gap-1 px-1 py-1 ${
+                  className={`placard-card-container border border-[var(--theme-border)] rounded-lg shadow-sm transition-colors flex flex-col gap-1 px-2 py-1.5 ${
                     isBeingDragged
                       ? 'opacity-40 bg-amber-500/20'
-                      : 'bg-[var(--theme-table)] hover:bg-[var(--theme-hover)]'
+                      : 'bg-[var(--theme-card)] hover:bg-[var(--theme-hover)]'
                   }`}
                 >
                   {/* Line 1: left side flight number, gate, pax, ETD; right side destination code and actions */}
                   <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                     {/* Drag Handle, Row Number, and Page Assignment */}
-                    <div className="w-[52px] shrink-0 text-center font-bold font-mono text-[var(--theme-text)] bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] rounded-md py-0">
-                      <div className="flex flex-col items-center justify-center gap-0">
-                        <div
-                          className="flex items-center justify-center text-[var(--theme-text-secondary)] hover:text-amber-400 cursor-grab active:cursor-grabbing select-none"
-                          title="Drag to rearrange flight order"
-                        >
-                          <GripVertical className="w-3 h-3" />
-                        </div>
-                        <div className="flex items-center justify-center gap-1">
-                          <span className="text-xs font-mono font-bold text-[var(--theme-text)]">#{idx + 1}</span>
-                          <PageAssignmentBadge
-                            flight={flight}
-                            index={idx}
-                            onSelectPage={(newPage) => {
-                              const updatedFlights = [...(Array.isArray(state?.flights) ? state.flights : [])];
-                              if (updatedFlights[idx]) {
-                                updatedFlights[idx] = {
-                                  ...updatedFlights[idx],
-                                  pageAssignment: newPage,
-                                };
-                                onChange({
-                                  ...state,
-                                  flights: updatedFlights,
-                                });
-                              }
-                            }}
-                          />
-                        </div>
-                      </div>
+                    <div
+                      className="w-6 h-6 shrink-0 flex items-center justify-center text-[var(--theme-text-secondary)] hover:text-amber-400 bg-[var(--theme-card-secondary)] border border-[var(--theme-border)] rounded-md cursor-grab active:cursor-grabbing select-none"
+                      title="Drag to rearrange flight order"
+                    >
+                      <GripVertical className="w-3 h-3" />
                     </div>
 
                     {/* Flight Number Input with Airline Selector */}
@@ -2618,6 +2620,27 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                                 : 'bg-[var(--theme-input)] text-[var(--theme-text)] placeholder:text-cyan-400/60'
                             }`}
                             style={isLight ? { backgroundColor: '#FFFFFF', color: '#0F172A' } : { backgroundColor: '#0f172a', color: '#FFFFFF' }}
+                          />
+                        </div>
+                        {/* Row number and page badge sit under the airline code and flight number. */}
+                        <div className="flex items-center gap-1 leading-none pl-0.5">
+                          <span className="text-xs font-mono font-bold text-[var(--theme-text)]">#{idx + 1}</span>
+                          <PageAssignmentBadge
+                            flight={flight}
+                            index={idx}
+                            onSelectPage={(newPage) => {
+                              const updatedFlights = [...(Array.isArray(state?.flights) ? state.flights : [])];
+                              if (updatedFlights[idx]) {
+                                updatedFlights[idx] = {
+                                  ...updatedFlights[idx],
+                                  pageAssignment: newPage,
+                                };
+                                onChange({
+                                  ...state,
+                                  flights: updatedFlights,
+                                });
+                              }
+                            }}
                           />
                         </div>
                         {rowFlightErrors[idx] && (
@@ -2841,7 +2864,16 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
             })}
 
             {/* Inbound Flight Row: yellow highlight cell with standardized input dimensions */}
-            <div className="flex items-center gap-1.5 bg-[var(--theme-card-secondary)] border-t-2 border-[#A8821B] px-1 py-1">
+            <div
+              data-placard-area="inbound-row"
+              className="placard-card-container flex items-center gap-1.5 rounded-lg border border-[#A8821B] border-t-2 bg-[var(--theme-card-secondary)] px-2 py-1.5 shadow-sm"
+            >
+              <PlacardAreaTag
+                areaId="inbound-row"
+                mode="GRID_TABLE"
+                guideEnabled={guideEnabled}
+                active={activeGuideArea === 'inbound-row'}
+              />
               <div className="w-[68px] shrink-0 text-center font-black font-sans text-[10px] leading-tight text-[var(--theme-text)] uppercase">
                 Inbound Flight
               </div>
@@ -2904,6 +2936,7 @@ export const PlacardGridTableForm: React.FC<PlacardGridTableFormProps> = ({
                   </span>
                 )}
               </div>
+            </div>
             </div>
           </div>
         </div>

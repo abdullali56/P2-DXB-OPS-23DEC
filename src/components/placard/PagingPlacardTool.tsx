@@ -21,6 +21,10 @@ import {
 } from '../../types/placard';
 import { PlacardModeSelector } from './PlacardModeSelector';
 import { PlacardPreview } from './PlacardPreview';
+import { PlacardGuideTour, PlacardAreaTag } from './PlacardGuide';
+import { PlacardExperienceSwitch } from './PlacardExperienceSwitch';
+import { getPlacardGuideSteps } from '../../utils/placardGuideSteps';
+import { UserPreferencesStore, type PlacardExperienceMode } from '../../utils/userPreferencesStore';
 import { PlacardNotesBackSide } from './PlacardNotesBackSide';
 import { PlacardSettingsModal } from './PlacardSettingsModal';
 import { PlacardSettingsPanel } from './PlacardSettingsPanel';
@@ -219,6 +223,43 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
   const [activePanelTab, setActivePanelTab] = useState<'form' | 'settings'>('form');
 
   const activeState = currentMode === 'PASSENGER_NAME' ? paxState : sharedGridState;
+
+  // Classic / Guided view and guide state, saved per user
+  const [experienceMode, setExperienceMode] = useState<PlacardExperienceMode>(() =>
+    UserPreferencesStore.getPlacardExperienceMode()
+  );
+  const [guideEnabled, setGuideEnabled] = useState<boolean>(() =>
+    UserPreferencesStore.getPlacardGuideEnabled()
+  );
+  const [guideStepIndex, setGuideStepIndex] = useState<number>(0);
+  const guideOn = experienceMode === 'guided' && guideEnabled;
+  const guideSteps = useMemo(() => getPlacardGuideSteps(currentMode), [currentMode]);
+  const safeGuideStepIndex = Math.min(Math.max(0, guideStepIndex), Math.max(0, guideSteps.length - 1));
+  const activeGuideArea = guideOn ? guideSteps[safeGuideStepIndex]?.area ?? null : null;
+
+  const applyExperienceMode = (next: PlacardExperienceMode) => {
+    setExperienceMode(next);
+    UserPreferencesStore.setPlacardExperienceMode(next);
+    const nextGuide = next === 'guided';
+    setGuideEnabled(nextGuide);
+    UserPreferencesStore.setPlacardGuideEnabled(nextGuide);
+    setGuideStepIndex(0);
+  };
+
+  const handleGuideToggle = (enabled: boolean) => {
+    setGuideEnabled(enabled);
+    UserPreferencesStore.setPlacardGuideEnabled(enabled);
+    setGuideStepIndex(0);
+  };
+
+  const experienceControls = (
+    <PlacardExperienceSwitch
+      experienceMode={experienceMode}
+      onExperienceModeChange={applyExperienceMode}
+      guideEnabled={guideEnabled}
+      onGuideEnabledChange={handleGuideToggle}
+    />
+  );
 
   // Mobile / compact tab toggle: 'form' vs 'preview'
   const [mobileTab, setMobileTab] = useState<'form' | 'preview'>('form');
@@ -687,6 +728,8 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               onUpdateStyling={setStylingSettings}
               liveFlights={liveFlights}
               isWindowMaximized={isWindowMaximized}
+              guideEnabled={guideOn}
+              activeGuideArea={activeGuideArea}
               onArrangementSaved={() => {
                 setSavedArrangements(WorkspaceSettingsService.loadSavedArrangements());
               }}
@@ -694,7 +737,12 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
           )}
 
           {currentMode === 'PASSENGER_NAME' && (
-            <PassengerNamePlacardForm state={activeState} onChange={updateActiveState} />
+            <PassengerNamePlacardForm
+              state={activeState}
+              onChange={updateActiveState}
+              guideEnabled={guideOn}
+              activeGuideArea={activeGuideArea}
+            />
           )}
         </div>
       )}
@@ -709,9 +757,20 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
     const firstOrigIdx = (activePageFlights[0] as any)?._originalIndex ?? 0;
 
     return (
-      <div className="h-full overflow-y-auto bg-[var(--theme-bg)] text-[var(--theme-text)] flex flex-col items-center select-none w-full" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      <div
+        data-placard-area="live-preview"
+        className="h-full overflow-y-auto bg-[var(--theme-bg)] text-[var(--theme-text)] flex flex-col items-center select-none w-full"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
           {/* Compact Preview Bar: title, page selector and hide button in one line */}
           <div className="w-full max-w-4xl flex items-center gap-1.5 flex-wrap mb-1.5 px-2 py-1 text-[10px] font-mono text-[var(--theme-text)]">
+            <PlacardAreaTag
+              areaId="live-preview"
+              mode={currentMode}
+              guideEnabled={guideOn}
+              active={activeGuideArea === 'live-preview'}
+            />
             <button
               type="button"
               onClick={() => {
@@ -782,6 +841,15 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
       data-placard-root="true"
       className="flex flex-col h-full w-full bg-[var(--theme-bg)] text-[var(--theme-text)] overflow-hidden select-text relative transition-all duration-200 ease-in-out"
     >
+      {!isWindowMaximized && (
+        <div
+          data-placard-experience-bar="true"
+          className="flex items-center justify-end px-2 py-1 bg-[var(--theme-toolbar)] border-b border-[var(--theme-border)] shrink-0 select-none"
+        >
+          {experienceControls}
+        </div>
+      )}
+
       {/* Top Mode Selector Bar with Saved Arrangements Pinned next to Auto Placard Live Feed */}
       {isWindowMaximized && (
         <PlacardModeSelector
@@ -797,6 +865,9 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               flights: arr.flights,
             });
           }}
+          experienceControls={experienceControls}
+          guideEnabled={guideOn}
+          activeGuideArea={activeGuideArea}
         />
       )}
 
@@ -805,7 +876,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
           {/* Compact toolbar. Tabs, scales, layout toggles, actions and Print share one wrapping row set. */}
           <div className="contents">
             {/* Panel Tabs Switcher */}
-            <div className="flex items-center gap-1 bg-[var(--theme-card-secondary)] p-1 rounded-xl border border-[var(--theme-border)] shrink-0">
+            <div data-placard-area="panel-tabs" className="flex items-center gap-1 bg-[var(--theme-card-secondary)] p-1 rounded-xl border border-[var(--theme-border)] shrink-0">
+              <PlacardAreaTag
+                areaId="panel-tabs"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'panel-tabs'}
+              />
               <button
                 type="button"
                 onClick={() => {
@@ -839,7 +916,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* FLT Scale Control Group */}
-            <div className="flex items-center gap-2 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+            <div data-placard-area="flt-scale" className="flex items-center gap-2 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+              <PlacardAreaTag
+                areaId="flt-scale"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'flt-scale'}
+              />
               <span className="text-[10px] text-[var(--theme-text-secondary)] font-bold uppercase whitespace-nowrap">FLT:</span>
               <div className="flex items-center gap-0.5">
                 {(['sm', 'md', 'lg', 'xl', 'jumbo'] as const).map((sz) => (
@@ -882,7 +965,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* DEST Scale Control Group */}
-            <div className="flex items-center gap-2 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+            <div data-placard-area="dest-scale" className="flex items-center gap-2 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+              <PlacardAreaTag
+                areaId="dest-scale"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'dest-scale'}
+              />
               <span className="text-[10px] text-[var(--theme-text-secondary)] font-bold uppercase whitespace-nowrap">DEST:</span>
               <div className="flex items-center gap-0.5">
                 {(['sm', 'md', 'lg', 'xl', 'jumbo'] as const).map((sz) => (
@@ -939,7 +1028,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* Layout Toggles Group */}
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+            <div data-placard-area="layout-toggles" className="flex flex-wrap items-center gap-1.5 shrink-0 bg-[var(--theme-card-secondary)] px-2 py-1 rounded-lg border border-[var(--theme-border)]">
+              <PlacardAreaTag
+                areaId="layout-toggles"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'layout-toggles'}
+              />
               <button
                 type="button"
                 onClick={handleSwapPanels}
@@ -996,7 +1091,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
           </div>
 
           <div className="contents">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div data-placard-area="toolbar-actions" className="flex flex-wrap items-center gap-1.5">
+              <PlacardAreaTag
+                areaId="toolbar-actions"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'toolbar-actions'}
+              />
               <button
                 type="button"
                 onClick={() => setIsSettingsModalOpen(true)}
@@ -1038,7 +1139,13 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
             </div>
 
             {/* Flight Content Alignment Controls */}
-            <div className="flex items-center gap-0.5 bg-[var(--theme-card-secondary)] p-0.5 rounded-lg border border-[var(--theme-border)] shrink-0">
+            <div data-placard-area="align-controls" className="flex items-center gap-0.5 bg-[var(--theme-card-secondary)] p-0.5 rounded-lg border border-[var(--theme-border)] shrink-0">
+              <PlacardAreaTag
+                areaId="align-controls"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'align-controls'}
+              />
               <span className="text-[10px] text-[var(--theme-text-secondary)] font-bold uppercase px-1.5 whitespace-nowrap">Align:</span>
               <button
                 type="button"
@@ -1074,14 +1181,22 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-[var(--theme-on-warning)] text-[11px] font-black shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-orange-500 transition-all ml-auto whitespace-nowrap"
-            >
-              <Printer className="w-4 h-4" />
-              <span>Print ({totalPages} {totalPages === 1 ? 'Page' : 'Pages'})</span>
-            </button>
+            <div data-placard-area="print-button" className="inline-flex items-center gap-1.5 ml-auto">
+              <PlacardAreaTag
+                areaId="print-button"
+                mode={currentMode}
+                guideEnabled={guideOn}
+                active={activeGuideArea === 'print-button'}
+              />
+              <button
+                type="button"
+                onClick={handlePrint}
+                className="flex items-center gap-1.5 px-4 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-[var(--theme-on-warning)] text-[11px] font-black shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:from-amber-400 hover:to-orange-500 transition-all whitespace-nowrap"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print ({totalPages} {totalPages === 1 ? 'Page' : 'Pages'})</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1193,6 +1308,16 @@ export const PagingPlacardTool: React.FC<PagingPlacardToolProps> = ({
         state={activeState}
         flightCount={layoutFlightCount}
       />
+
+      {guideOn && (
+        <PlacardGuideTour
+          rootRef={containerRef}
+          mode={currentMode}
+          stepIndex={safeGuideStepIndex}
+          onStepIndexChange={setGuideStepIndex}
+          onFinish={() => handleGuideToggle(false)}
+        />
+      )}
     </div>
   );
 };
